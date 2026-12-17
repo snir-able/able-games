@@ -1,0 +1,1432 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>ABLE – משחק</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm, premium, low-stimulus — built for children with special needs
+   IDEA: a faithful rebuild of Snir's Storyline template; one voice at a time, one movement at a time
+   PICTURE: the template's own art at the template's coordinates (1280x720); the frame around it follows the ABLE site
+   COLOUR: template ink #156082, light blue #B3DFEB/#E0F2F7, coral #FF8A80; site navy #12304F + button gradient #1A4A7A→#2D6DB0
+   TYPE: Rubik (template + site font); LAYOUT: stage scaled to fit; controls+captions below it, or beside it on wide phones */
+:root{--ink-deep:#0E4560;--line:#C6E3EE;--edge:#A9D3E3;--coral-deep:#E8665D;--coral-soft:#FFECEA;--lift:0 10px 24px rgba(16,72,98,.18);--ink:#156082;--navy:#12304F;--lb:#B3DFEB;--lb2:#E0F2F7;--coral:#FF8A80;--btn:linear-gradient(#1C709A,#156082);--ease:cubic-bezier(.25,.8,.25,1)}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;overflow:hidden;font-family:Rubik,Heebo,Arial,sans-serif;color:var(--navy);-webkit-tap-highlight-color:transparent}
+/* the game sits in its own frame: the slide on top, a separate control strip under it (site navy) */
+body{background:radial-gradient(120% 90% at 50% 35%,#1d4f80 0%,#12355a 55%,#0f2744 100%)}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;padding:0}
+:focus{outline:none}
+:focus-visible{outline:5px solid #FFB347;outline-offset:5px;border-radius:18px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+</style>
+</head>
+<body>
+
+<style>
+/* studio editing bar (only for building games) */
+#edit{position:fixed;top:0;left:0;right:0;z-index:50;display:none;align-items:center;gap:4px;padding:6px 8px;background:#12304F;color:#fff;font-size:12px;overflow-x:auto;white-space:nowrap}
+.editing #edit{display:flex}
+#edit button,#edit select{font:inherit;font-weight:600;border-radius:9px;padding:5px 7px;background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.18)}
+#edit select option{color:#12304F}
+#edit button.on{background:#fff;color:#12304F}
+#edit .sep{width:1px;height:22px;background:rgba(255,255,255,.25);margin:0 4px}
+#edit b{font-weight:800;margin-left:4px}
+.editing #cap span{outline:1.5px dashed rgba(255,255,255,.4);outline-offset:4px;border-radius:6px;min-width:40%;cursor:text}
+#cap span:empty::before{content:attr(data-ph);opacity:.45}
+.tool[hidden]{display:none}   /* a hidden tool (e.g. the edit pencil when studio is off) stays hidden */
+#bEdit{width:var(--tsz,40px)}#bEdit[aria-pressed=true]{background:#FFE3DF}
+</style>
+<div id="edit" role="toolbar" aria-label="מצב עריכה"></div>
+<style>
+#wrap{position:fixed;inset:0;}
+.editing #wrap{top:40px}
+#wrap{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+#wrap.sidebar{flex-direction:row;gap:12px}
+#box{position:relative;overflow:hidden;border-radius:22px;box-shadow:0 0 0 1.5px rgba(255,255,255,.14),0 18px 44px rgba(0,0,0,.35);background:var(--lb2);flex:none}
+#stage{position:absolute;left:0;top:0;width:1280px;height:720px;transform-origin:0 0;overflow:hidden;background:var(--lb2);touch-action:none;user-select:none;-webkit-user-select:none}
+.paused #stage *{animation-play-state:paused!important}
+.scene{position:absolute;inset:0;opacity:0;transition:opacity 1s ease-in-out}
+.scene.on{opacity:1;z-index:1}
+.scene.leaving{opacity:1;z-index:0;transition:none}
+.abs{position:absolute}
+.bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.fig{filter:drop-shadow(0 3px 5px rgba(16,72,98,.12))}
+/* characters stand on the ground: a soft contact shadow under the shoes (no puddles) */
+.ground{position:absolute;border-radius:50%;background:radial-gradient(closest-side,rgba(16,72,98,.30),rgba(16,72,98,0));filter:blur(2px);pointer-events:none}
+.char{transform-origin:50% 100%}
+/* motion: one calm movement per element, always ending still (no overshoot springs) */
+.f{opacity:0;transition:opacity var(--d,.9s) ease,transform var(--d,.9s) var(--ease);will-change:opacity,transform}
+.f.in{opacity:1}.f.out{opacity:0!important}
+.up{transform:translateY(22px)}.down{transform:translateY(-14px)}.pop{transform:scale(.94)}.side{transform:translateX(-24px)}
+.up.in,.down.in,.pop.in,.side.in{transform:none}
+.calm .f{transition-duration:.35s!important}.calm .up,.calm .down,.calm .pop,.calm .side{transform:none}
+.calm .float,.calm .pulse,.calm .glow{animation:none!important}
+
+/* top-left round button: speaking indicator while the character talks, circular "again" arrow when it is done */
+#bTalk{position:absolute;left:24px;top:20px;width:72px;height:72px;border-radius:22px;background:#fff;border:2.5px solid var(--line);z-index:22;display:grid;place-items:center;
+  box-shadow:0 5px 0 var(--edge),0 8px 18px rgba(16,72,98,.14);transition:opacity .45s ease,transform .15s,box-shadow .15s}
+#bTalk[hidden]{display:grid;opacity:0;transform:scale(.85);visibility:hidden;transition:opacity .45s,transform .45s,visibility 0s .45s}
+#bTalk .again{width:38px;height:38px;fill:var(--ink);transition:opacity .3s}
+#bTalk .bars{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:5px;opacity:0;transition:opacity .3s}
+#bTalk .bars i{width:7px;height:10px;border-radius:4px;background:var(--coral)}
+#bTalk[aria-disabled=true]{cursor:default}#bTalk[aria-disabled=true]:not(.talk) .again{opacity:.3}   /* between two sentences of the story: resting, not pressable */
+#bTalk.talk{cursor:default;border-color:#FFC9C3}
+#bTalk.talk .again{opacity:0}#bTalk.talk .bars{opacity:1}
+#bTalk:not([aria-disabled=true]):active{transform:translateY(4px);box-shadow:0 1px 0 var(--edge),0 4px 10px rgba(16,72,98,.12)}
+
+/* stage strip = sticker board: one slot per step; a sticker flies in from each sign and the slot gets a ✓ */
+#hud{position:absolute;left:110px;top:20px;height:72px;padding:0 12px;display:flex;align-items:center;gap:10px;background:#fff;border:2.5px solid var(--line);border-radius:999px;z-index:22;
+  box-shadow:0 5px 0 var(--edge),0 8px 18px rgba(16,72,98,.14);transition:opacity .6s ease,transform .6s var(--ease)}
+#hud.off{opacity:0;transform:translateX(-12px);pointer-events:none}
+#hud .dash{width:14px;height:3px;border-radius:2px;background:#D3E9F0}
+#hud .slot{position:relative;width:56px;height:56px;border-radius:50%;background:#EEF6F9;border:2.5px dashed #BFDCE7;display:grid;place-items:center;transition:all .6s var(--ease)}
+#hud .slot img{display:block;position:absolute;left:3px;top:2px;width:47px;height:47px;object-fit:contain;opacity:.3;filter:grayscale(1);transition:all .6s var(--ease)}
+#hud .slot.got{background:transparent;border:2.5px solid transparent}
+#hud .slot.got img{position:absolute;left:-1px;top:-2.5px;width:56px;height:56px;opacity:1;filter:drop-shadow(0 2px 3px rgba(16,60,90,.2))}
+#hud .tick{position:absolute;left:-4px;bottom:-4px;width:24px;height:24px;border-radius:50%;background:var(--coral);border:2.5px solid #fff;display:grid;place-items:center;transform:scale(0);transition:transform .45s var(--ease) .3s}
+#hud .tick svg{width:13px;stroke:#fff;stroke-width:4;fill:none;stroke-linecap:round;stroke-linejoin:round}
+#hud .slot.got .tick{transform:scale(1)}
+#hud .now{font-weight:700;font-size:24px;line-height:1;padding-bottom:3px;color:var(--coral-deep);max-width:0;overflow:hidden;white-space:nowrap;transition:max-width .6s var(--ease)}
+#hud .now.on{max-width:130px;padding-left:4px}
+.sticker{position:absolute;left:0;top:0;width:120px;height:120px;border-radius:50%;background:transparent;display:grid;place-items:center;z-index:24;pointer-events:none}
+.sticker img{width:120px;height:120px;object-fit:contain;filter:drop-shadow(0 8px 10px rgba(16,60,90,.22))}
+/* titles: the template's bubble drawn in code (white, thin light-blue line, soft shadow, little tail bottom-right); it grows to the left with the text */
+.tt{position:absolute;inset:0;pointer-events:none}
+.tt .bub{position:absolute;isolation:isolate;display:flex;align-items:flex-start;justify-content:flex-start;padding:0}
+/* titles: a tab hanging from the top edge of the screen — part of the game frame, not a box floating on the picture */
+.tab{position:absolute;top:0;min-height:112px;display:flex;align-items:center;gap:22px;padding:8px 26px 14px 52px;background:#fff;
+  border-radius:0 0 36px 36px;box-shadow:0 10px 26px rgba(16,72,98,.16)}
+.tab .ib{width:80px;height:80px;border-radius:22px;background:#EEF6F9;display:grid;place-items:center;flex:none}
+.tab .ib img{max-width:58px;max-height:58px;object-fit:contain}
+.bshape{position:absolute;left:0;top:0;overflow:visible;z-index:-1;filter:drop-shadow(0 3px 7px rgba(0,72,97,.22))}
+.bshape path{fill:#fff;stroke:#C3E3EC;stroke-width:1.5}
+.tt b{position:relative;font-weight:700;color:var(--ink);white-space:nowrap;line-height:1.1;display:block;min-width:0;overflow:hidden;padding-bottom:4px}
+.tt b.two{text-align:center;white-space:normal;line-height:1.08!important;height:auto!important;margin-top:0!important;align-self:center;text-wrap:balance}
+/* the plain card (opening) and the pink speech bubble (success) */
+.card0{position:absolute;background:#fff;border:1.5px solid #A9CFDC;border-radius:68px;box-shadow:0 7px 12px rgba(0,50,70,.28)}
+.sbub2 .bshape{filter:drop-shadow(0 0 8px rgba(255,138,128,.45))}
+.sbub2 .bshape path{stroke:#F2A49D;stroke-width:2}
+/* forward / back: two round buttons of the same size. forward (bottom-left, Hebrew) is ink, back is white */
+.nav{position:absolute;top:612px;width:76px;height:76px;border-radius:24px;display:grid;place-items:center;z-index:20;
+  transition:opacity .45s ease,transform .5s var(--ease),translate .15s,box-shadow .15s,filter .15s,border-color .15s}
+.nav svg{width:30px;height:31px}
+#next{left:30px;background:linear-gradient(#1C709A,var(--ink));box-shadow:0 5px 0 var(--ink-deep),0 9px 16px rgba(16,72,98,.25)}
+#next svg{fill:#fff;margin-left:-4px}
+#back{left:1174px;background:#fff;border:2.5px solid var(--line);box-shadow:0 5px 0 var(--edge),0 8px 16px rgba(16,72,98,.14)}
+#back svg{fill:var(--ink);margin-right:-4px}
+#next:hover{translate:0 -2px;box-shadow:0 7px 0 var(--ink-deep),0 12px 20px rgba(16,72,98,.3);filter:brightness(1.12)}
+#back:hover{translate:0 -2px;border-color:var(--edge);box-shadow:0 7px 0 var(--edge),0 12px 20px rgba(16,72,98,.18)}
+#next:active{translate:0 4px;filter:none;box-shadow:0 1px 0 var(--ink-deep),0 4px 8px rgba(16,72,98,.2)}
+#back:active{translate:0 4px;box-shadow:0 1px 0 var(--edge),0 4px 8px rgba(16,72,98,.12)}
+.nav[hidden]{display:grid;opacity:0;transform:translateY(12px);visibility:hidden;transition:opacity .45s,transform .5s,visibility 0s .45s}
+/* the main action button: ink pill with a gentle bottom edge; it presses in */
+.prim{position:absolute;display:flex;align-items:center;justify-content:center;gap:18px;border-radius:26px;color:#fff;font-weight:700;font-size:42px;padding-bottom:4px;
+  background:linear-gradient(#1C709A,var(--ink));box-shadow:0 5px 0 var(--ink-deep),0 10px 18px rgba(16,72,98,.25);transition:opacity var(--d,.9s) ease,transform var(--d,.9s) var(--ease),translate .15s,box-shadow .15s}
+.prim svg{width:30px;height:31px;fill:#fff}
+.prim:hover{filter:brightness(1.12);translate:0 -2px;box-shadow:0 7px 0 var(--ink-deep),0 12px 20px rgba(16,72,98,.3)}
+.prim:active{filter:none;box-shadow:0 1px 0 var(--ink-deep),0 4px 8px rgba(16,72,98,.2)}
+.prim:active{translate:0 4px}
+/* start card — same language as the site's login card */
+/* cover (before the first click): the game's own front page — the two kids greet, the game's name, one big play button */
+#gate{position:absolute;inset:0;z-index:40;background:#DDEFF6 url(assets/img/bg_opening.webp) center/cover;transition:opacity .6s}
+#gate.gone{opacity:0;pointer-events:none}
+#gate .logo{position:absolute;left:15px;top:-13px;width:115px;height:115px}
+#gate .kid{position:absolute;animation:gIn .9s var(--ease) both}
+#gate .ground{animation:gIn .9s ease both}
+#gate .cover{position:absolute;left:300px;top:112px;width:680px;min-height:220px;padding:26px 48px;display:flex;align-items:center;justify-content:center;gap:30px;
+  background:#fff;border:1.5px solid #A9CFDC;border-radius:68px;box-shadow:0 7px 12px rgba(0,50,70,.28);animation:gIn .9s var(--ease) .15s both}
+#gate .cover img{width:132px;flex:none}
+#gate h1{font-size:56px;line-height:1.12;font-weight:700;color:var(--ink);text-wrap:balance}
+#go{position:absolute;left:565px;top:408px;width:150px;height:150px;border-radius:50%;display:grid;place-items:center;
+  background:linear-gradient(#1C709A,var(--ink));box-shadow:0 7px 0 var(--ink-deep),0 14px 26px rgba(16,72,98,.3),0 0 0 9px #fff;transition:translate .15s,box-shadow .15s,filter .15s,opacity .4s;animation:gIn .9s var(--ease) .35s both}
+#go svg{width:58px;height:60px;fill:#fff;margin-left:-8px}
+#go span{position:absolute;top:178px;left:50%;translate:-50% 0;white-space:nowrap;font-weight:700;font-size:38px;color:var(--ink)}
+#go::before{content:"";position:absolute;inset:-9px;border-radius:50%;box-shadow:0 0 0 0 rgba(28,112,154,.35);animation:ring 2.4s ease-out 1.4s infinite}
+#go:hover{filter:brightness(1.12);translate:0 -3px;box-shadow:0 10px 0 var(--ink-deep),0 18px 30px rgba(16,72,98,.32),0 0 0 9px #fff}
+#go:active{translate:0 5px;box-shadow:0 2px 0 var(--ink-deep),0 6px 12px rgba(16,72,98,.25),0 0 0 9px #fff}
+#go[disabled]{cursor:wait;filter:saturate(.5) brightness(1.15)}#go[disabled]::before{animation:none}
+@keyframes ring{0%{box-shadow:0 0 0 0 rgba(28,112,154,.35)}70%,100%{box-shadow:0 0 0 26px rgba(28,112,154,0)}}
+@keyframes gIn{from{opacity:0;translate:0 18px}to{opacity:1;translate:0 0}}
+.calm #go::before{animation:none}
+/* controls + captions (bottom bar, or a side column on wide phones) */
+#bar{display:flex;align-items:center;gap:12px;flex:none}
+.sidebar #bar{flex-direction:column;align-items:stretch;justify-content:flex-start;gap:14px}
+#cap{flex:1;min-width:0;text-align:center;color:#fff;font-weight:500;line-height:1.38;transition:opacity .3s;overflow:hidden;display:flex;align-items:center;justify-content:center}
+.sidebar #cap{text-align:right;align-items:flex-start;justify-content:flex-start;background:rgba(255,255,255,.08);border-radius:18px;padding:12px 14px;border:1px solid rgba(255,255,255,.1)}
+#cap span{display:block}
+#cap.empty{opacity:0}#cap.off{visibility:hidden}
+#tools{display:flex;gap:8px;flex:none}
+/* standing tablet or phone: the caption gets its own full-width line above the tools */
+#wrap.port:not(.sidebar) #bar{flex-wrap:wrap;justify-content:center;align-content:flex-start;row-gap:8px}#wrap.port:not(.sidebar) #cap{flex:1 0 100%;order:-1}#wrap.port:not(.sidebar) #tools{margin-right:auto}
+/* phone on its side: tools in one thin column, the caption as a strip over the bottom of the game */
+#wrap.phone #tools{grid-template-columns:1fr;gap:8px}#wrap.phone #bEdit{order:3}
+#wrap.phone #cap{position:fixed;z-index:30;max-height:3.4em;padding:4px 14px;border-radius:14px;background:rgba(14,52,80,.8);border:0;text-align:center;align-items:center;justify-content:center;pointer-events:none}
+#wrap.phone #cap.empty{opacity:0}
+/* --cap-top (set in fit) = where the caption strip begins, in stage units. What the child presses or reads stays above it.
+   The end buttons sit just over the strip and are never shorter than a finger (40px on the screen) */
+#wrap.phone .fin.mapfin,#wrap.phone .mapagain{height:max(72px,calc(40px / var(--s,1)));top:calc(var(--cap-top,720px) - 12px - max(72px,calc(40px / var(--s,1))))}
+.sidebar #tools{display:grid;grid-template-columns:1fr 1fr}
+/* two buttons outside the game, picture + word: stop (always one press) and settings. Settings opens a list of three rows over the game; the game
+   keeps its size and keeps playing */
+.tool{display:flex;align-items:center;justify-content:center;gap:8px;min-width:40px;height:var(--tsz,44px);padding:0 14px;border-radius:14px;background:#fff;color:var(--ink);font-weight:700;font-size:calc(var(--tsz,44px)*.36);line-height:1;white-space:nowrap;
+  box-shadow:0 3px 0 var(--edge),0 6px 14px rgba(0,0,0,.22);transition:background .25s,box-shadow .15s,translate .15s}
+.tool:hover{background:#F1F7FA}.tool:active{translate:0 2px;box-shadow:0 1px 0 var(--edge),0 3px 8px rgba(0,0,0,.2)}
+.tool svg,.setrow svg{flex:none;width:1.45em;height:1.45em;stroke:currentColor;stroke-width:2.3;fill:none;stroke-linecap:round;stroke-linejoin:round}
+#bEdit{padding:0;justify-self:center}#wrap:not(.sidebar) #bPause{min-width:calc(var(--tsz,44px)*2.6)}
+#bPause .pl{display:none}.paused #bPause .pl{display:inline}.paused #bPause .pa{display:none}
+#bSet[aria-expanded=true]{box-shadow:0 0 0 3px var(--coral-deep),0 6px 14px rgba(0,0,0,.22)}
+.sidebar .tool{flex-direction:column;gap:4px;width:100%;min-width:0;padding:0 2px;height:56px;font-size:14px}.sidebar .tool svg{width:24px;height:24px}
+#wrap.phone .tool{font-size:13px;height:52px}
+#setBox{position:relative;display:flex}
+#setMenu{position:absolute;left:0;bottom:calc(100% + 12px);z-index:60;width:232px;padding:8px;display:grid;gap:6px;border-radius:18px;background:#fff;box-shadow:0 0 0 1.5px var(--line),0 14px 34px rgba(0,30,50,.34)}
+#setMenu[hidden]{display:none}
+#wrap.phone #setMenu{left:calc(100% + 10px);bottom:auto;top:0}
+.setrow{display:flex;align-items:center;gap:10px;width:100%;min-height:46px;padding:0 12px;border-radius:12px;background:#EDF4F8;color:var(--ink);font-weight:700;font-size:17px;line-height:1;text-align:right}
+.setrow:hover{background:#E0EEF5}
+.setrow i{margin-right:auto;font-style:normal;font-size:15px;color:#4A5A66}.setrow[aria-checked=true] i{color:#1E6B4A}
+#setMenu :focus-visible,#tools :focus-visible{outline-width:4px;outline-offset:2px;border-radius:14px}
+#rotate{display:none}
+@media (orientation:portrait) and (max-width:820px){#rotate{display:flex;align-items:center;gap:10px;font-weight:700;font-size:17px;color:#fff;opacity:.8}
+ #rotate svg{width:34px;stroke:#fff;stroke-width:3;fill:none;stroke-linecap:round;stroke-linejoin:round}}
+#rotate span{display:none}
+/* phones held upright: no play at all, only a clear "turn it" screen */
+@media (orientation:portrait) and (max-width:600px){#rotate{position:fixed;inset:0;z-index:200;opacity:1;flex-direction:column;justify-content:center;gap:16px;text-align:center;padding:24px;
+   background:linear-gradient(#1B4A72,#12304F);font-size:28px}#rotate svg{width:96px;animation:rot 2.4s ease-in-out infinite}#rotate span{display:block;font-size:18px;font-weight:500;opacity:.85}}
+@keyframes rot{0%,30%{transform:rotate(0)}55%,100%{transform:rotate(-90deg)}}
+.calm #rotate svg{animation:none}
+#pausedNote{position:absolute;inset:0;z-index:30;display:none;place-items:center;background:rgba(224,242,247,.55)}
+.paused #pausedNote{display:grid}
+#pausedNote button{width:170px;height:170px;border-radius:50%;background:var(--btn);box-shadow:0 0 0 10px #fff,0 18px 40px rgba(26,74,122,.35);display:grid;place-items:center}
+#pausedNote svg{width:64px;height:68px;fill:#fff;margin-right:-10px}
+</style>
+<div id="wrap">
+  <div id="box"><div id="stage" role="application" aria-roledescription="משחק">
+    <h2 id="sr" class="sr" tabindex="-1"></h2>
+    <div id="scenes"></div>
+    <div id="hud" class="off" aria-hidden="true">
+      <span class="slot"><img src="assets/img/a_stop.webp" alt=""><span class="tick"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span></span><b class="now">עוצרים</b><span class="dash"></span>
+      <span class="slot"><img src="assets/img/a_listen.webp" alt=""><span class="tick"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span></span><b class="now">מקשיבים</b><span class="dash"></span>
+      <span class="slot"><img src="assets/img/a_act.webp" alt=""><span class="tick"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span></span><b class="now">פועלים</b></div>
+    <button id="bTalk" hidden aria-label="שמיעה חוזרת"><svg class="again" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5V2.2c0-.45-.54-.67-.85-.35L7.2 5.8a.5.5 0 0 0 0 .7l3.95 3.95c.31.32.85.1.85-.35V7.3a5.7 5.7 0 1 1-5.7 5.7 1.15 1.15 0 0 0-2.3 0A8 8 0 1 0 12 5z"/></svg><span class="bars" aria-hidden="true"><i></i><i></i><i></i></span></button>
+    <button class="nav" id="back" hidden aria-label="לשקף הקודם"><svg viewBox="0 0 36 37" aria-hidden="true"><path d="M8 4.5q0-3 2.6-1.5l22 13.5q2.4 1.5 0 3L10.6 33q-2.6 1.5-2.6-1.5z"/></svg></button>
+    <button class="nav" id="next" hidden aria-label="לשקף הבא"><svg viewBox="0 0 36 37" aria-hidden="true"><path d="M28 4.5q0-3-2.6-1.5l-22 13.5q-2.4 1.5 0 3L25.4 33q2.6 1.5 2.6-1.5z"/></svg></button>
+    <div id="pausedNote"><button id="bResume" aria-label="להמשיך"><svg viewBox="0 0 36 37"><path d="M28 4.5q0-3-2.6-1.5l-22 13.5q-2.4 1.5 0 3L25.4 33q2.6 1.5 2.6-1.5z"/></svg></button></div>
+    <div id="gate"><img class="logo" src="assets/img/logo.svg" alt="ABLE">
+      <div class="ground" style="left:140px;top:684px;width:190px;height:32px"></div><img class="kid" src="assets/img/ofek_wave.webp" alt="אופק מנופף לשלום" style="left:-26px;top:49px;width:430px;height:787px">
+      <div class="ground" style="left:1028px;top:682px;width:180px;height:30px"></div><img class="kid" src="assets/img/ella_wave.webp" alt="אלה מנופפת לשלום" style="left:1000px;top:220px;width:219px;height:479px;animation-delay:.1s">
+      <div class="cover"><img id="gIcon" src="assets/img/house.webp" alt=""><h1 id="gTitle"></h1></div>
+      <button id="go" disabled aria-label="לשחק"><svg viewBox="0 0 36 37" aria-hidden="true"><path d="M28 4.5q0-3-2.6-1.5l-22 13.5q-2.4 1.5 0 3L25.4 33q2.6 1.5 2.6-1.5z"/></svg><span>רגע, טוען…</span></button></div>
+  </div></div>
+  <div id="bar">
+    <div id="cap" class="empty" aria-hidden="true"><span></span></div>
+    <div id="tools" role="group" aria-label="עצירה והגדרות">
+      <button class="tool" id="bEdit" aria-pressed="false" aria-label="מצב עריכה" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></button>
+      <button class="tool" id="bPause"><svg viewBox="0 0 24 24" aria-hidden="true"><g class="pa"><path d="M9 6v12M15 6v12"/></g><g class="pl"><path d="M8 5.5v13l10-6.5z"/></g></svg><span>עצירה</span></button>
+      <div id="setBox">
+        <button class="tool" id="bSet" aria-expanded="false" aria-controls="setMenu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h9M18 6h3M3 12h3M12 12h9M3 18h9M18 18h3"/><circle cx="15" cy="6" r="2.4"/><circle cx="9" cy="12" r="2.4"/><circle cx="15" cy="18" r="2.4"/></svg><span>הגדרות</span></button>
+        <div id="setMenu" role="group" aria-label="הגדרות" hidden>
+          <button class="setrow" id="bMusic" role="switch" aria-checked="true" aria-label="מוזיקה"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17V5l10-2v12"/><circle cx="6.5" cy="17" r="2.5"/><circle cx="16.5" cy="15" r="2.5"/></svg><span>מוזיקה</span><i aria-hidden="true"></i></button>
+          <button class="setrow" id="bCalm" role="switch" aria-checked="false" aria-label="פחות תנועה"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10c2-2.6 4-2.6 6 0s4 2.6 6 0 4-2.6 6 0"/><path d="M3 15.5c2-2.6 4-2.6 6 0s4 2.6 6 0 4-2.6 6 0"/></svg><span>פחות תנועה</span><i aria-hidden="true"></i></button>
+          <button class="setrow" id="bCap" role="switch" aria-checked="true" aria-label="כתוביות"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="3"/><path d="M7 11h4M7 14.5h7M13 11h4"/></svg><span>כתוביות</span><i aria-hidden="true"></i></button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div id="rotate" aria-hidden="true"><svg viewBox="0 0 48 48"><rect x="14" y="6" width="20" height="36" rx="4"/><path d="M40 30a12 12 0 0 1-10 10M36 44l-6-4 4-6"/></svg><b>סובבו את המכשיר לרוחב</b><span>כדי לשחק, מחזיקים את הטלפון לרוחב</span></div>
+</div>
+
+<style>
+/* opening */
+.op-btn{left:757px;top:446px;width:270px;height:86px}
+.op-btn[disabled]{filter:saturate(.5) brightness(1.15);cursor:wait}.op-btn.busy{pointer-events:none;filter:brightness(1.1)}
+.op-grp{position:absolute;left:550px;top:131px;width:686px;height:238px;display:flex;align-items:center;justify-content:center;gap:30px}
+.op-grp img{width:150px;height:auto;flex:none}
+.op-title{max-width:470px;font-weight:700;font-size:72px;line-height:1.12;color:var(--ink);text-align:center}
+/* choose */
+.ch{position:absolute;opacity:0;transform:scale(.95);transition:opacity .9s ease,transform .9s var(--ease)}
+.ch.in{opacity:1;transform:none}
+.ch .card{position:absolute;inset:0;border-radius:62px;box-shadow:0 4px 14px rgba(16,72,98,.08);transition:border-color .3s,box-shadow .3s,background .3s}
+.ch .card{background:#fff;border:2.5px solid var(--line);box-shadow:0 5px 0 var(--edge),0 10px 20px rgba(16,72,98,.14)}
+.ch img{position:absolute;pointer-events:none}
+.ch .lbl{position:absolute;width:185px;height:77px;background:#fff;border-radius:22px;display:grid;place-items:center;font-weight:700;font-size:48px;line-height:1;
+  box-shadow:0 3px 8px rgba(16,72,98,.1);transition:color .3s,border-color .3s}
+.ch .lbl{color:var(--ink);border:2px solid var(--line)}
+.ch.in:not(.sel):hover .card{border-color:var(--edge);box-shadow:0 7px 0 var(--edge),0 14px 24px rgba(16,72,98,.2)}
+.ch.sel .card{background:var(--coral-soft);border:3px solid var(--coral);box-shadow:0 5px 0 #FFC9C3,0 10px 20px rgba(16,72,98,.12)}
+.ch.sel .lbl{color:var(--coral-deep);border-color:#FFC9C3}
+.ch.dim{opacity:.5}.ch.dim .lbl{color:#c9cfd2;border-color:#e3e7e9}
+.locked .ch,.locked .emo{cursor:default}
+/* the "chosen" check — selection is never shown by colour alone */
+.ok{position:absolute;width:58px;height:58px;border-radius:50%;background:var(--coral);display:grid;place-items:center;box-shadow:0 0 0 5px #fff;opacity:0;transform:scale(.6);transition:opacity .35s,transform .35s var(--ease)}
+.ok svg{width:30px;stroke:#fff;stroke-width:5;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.sel .ok{opacity:1;transform:none}
+/* plan + anchor boxes (rounder) */
+.st,.bx{z-index:1;pointer-events:none}
+.fin{z-index:3}
+/* choose: a very light lift under the pointer */
+.ch{will-change:translate}@media (hover:hover){.chs:not(.locked) .ch:not(.sel):hover{translate:0 -6px}}
+.calm .ch{transition:none}
+.o-btn{z-index:3;font-size:34px;gap:10px}.o-btn .rep{flex:none;width:27px;height:32px;fill:var(--ink);margin-top:3px}
+.mapfin{gap:12px}.mapfin svg{flex:none;width:30px;height:31px;margin-top:3px}.o-btn.again{background:#fff;color:var(--ink);box-shadow:0 5px 0 #BFDCE7,0 10px 18px rgba(16,72,98,.2)}
+.sq{position:absolute;border-radius:46px;background:#fff;border:2.5px solid var(--line);box-shadow:0 5px 0 var(--edge),0 10px 20px rgba(16,72,98,.16);transition:box-shadow .8s,border-color .8s}
+.sq.pink{border-color:var(--coral);box-shadow:0 5px 0 #FFC9C3,0 10px 20px rgba(16,72,98,.14)}
+.sq .tk{position:absolute;left:-10px;top:-10px;width:44px;height:44px;border-radius:50%;background:var(--coral);border:3px solid #fff;display:grid;place-items:center;transform:scale(0);transition:transform .5s var(--ease)}
+.sq .tk svg{width:22px;stroke:#fff;stroke-width:4.5;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.sq.pink .tk{transform:scale(1)}
+.lb{position:absolute;text-align:center;font-weight:700;color:var(--ink);white-space:nowrap}
+.dots{z-index:0;position:absolute;left:0;top:0;width:1280px;height:720px;pointer-events:none;overflow:visible}
+.dots .dl{fill:none;stroke:var(--ink);stroke-opacity:.9;stroke-width:8;stroke-linecap:round;stroke-dasharray:.1 18}
+.dots .rv{fill:none;stroke:#fff;stroke-width:30;stroke-linecap:round;stroke-dasharray:1 1.2;stroke-dashoffset:1;transition:stroke-dashoffset 1.3s var(--ease)}
+.dots .seg.in .rv{stroke-dashoffset:0}
+.calm .dots .rv{transition-duration:.01s}
+/* signs (עוצרים / מקשיבים / פועלים) */
+.veil{position:absolute;inset:0;background:rgba(255,255,255,.45);pointer-events:none}
+.sign{pointer-events:none;position:absolute;left:518px;top:208px;width:244px;height:244px;display:grid;place-items:center}
+.sign img{width:206px;height:206px;object-fit:contain;margin-top:-62px;filter:drop-shadow(0 14px 18px rgba(16,72,98,.18))}
+.sign b{position:absolute;left:50%;bottom:-30px;translate:-50% 0;height:64px;padding:0 32px 4px;border-radius:18px;display:flex;align-items:center;white-space:nowrap;
+  background:linear-gradient(#EE7268,#DC5A50);color:#fff;font-weight:700;font-size:40px;line-height:1;box-shadow:0 8px 18px rgba(232,102,93,.3)}
+/* emotions */
+.emo{position:absolute;width:435px;height:261px;background:#fff;border:1.5px solid var(--lb);border-radius:64px;overflow:hidden;
+  box-shadow:0 6px 16px rgba(98,170,200,.35);opacity:0;transform:scale(.95);transition:opacity 1s ease,border-color .3s,box-shadow .3s,transform .9s var(--ease)}
+.emo.in{opacity:1;transform:none}
+.emo img{position:absolute;pointer-events:none}
+.emo b{position:absolute;left:210px;top:89px;width:222px;height:81px;display:grid;place-items:center;font-weight:700;font-size:48px;color:var(--ink);transition:color .3s}
+.emo .ok{left:26px;top:20px}
+.emo.in:hover{box-shadow:0 10px 24px rgba(98,170,200,.5)}
+.emo.sel{border:3px solid var(--coral);box-shadow:0 0 0 2px var(--coral),0 8px 22px rgba(255,138,128,.35)}
+.emo.sel b{color:#E0505F}
+.emos.keep .emo.dim{opacity:1;background:#F1F7FA}.emos.keep .emo.dim img,.emos.keep .emo.dim b{opacity:.45}   /* s.keep: the cards lie on a picture, so a card that was not chosen stays solid */
+.emo.dim{opacity:.4}.emo.dim b{color:#9aa7ad}
+/* drag & drop — also "choose it, then choose where" with tap, keyboard or switch */
+.drag{position:absolute;cursor:grab;touch-action:none;transition:transform .8s var(--ease),opacity .6s,box-shadow .3s}
+.drag img{pointer-events:none;-webkit-user-drag:none;user-select:none}
+.drag.dragging{transition:none;cursor:grabbing}
+.drag.done{cursor:default}
+.zone{position:absolute;border:4px dashed rgba(21,96,130,.45);border-radius:52px;background:rgba(255,255,255,.5);transition:border-color .4s,background .4s,box-shadow .4s,opacity .6s}
+.zone.hl{border-color:var(--coral);background:rgba(255,255,255,.75);box-shadow:0 0 18px rgba(255,138,128,.55)}
+.zone span{position:absolute;inset:0;display:grid;place-items:center;font-weight:700;font-size:36px;color:var(--ink)}
+.item{width:179px;height:186px;border-radius:52px;background:#fff;box-shadow:0 6px 16px rgba(16,72,98,.18);display:grid;place-items:center}
+.item img{width:130px}
+/* the thing that is carried to its place is above everything in the game, from the first touch until it has landed (or is back home).
+   While it is carried its scene stops being a layer of its own, so it also passes over the sticker board and the round buttons.
+   Only the pause note (30), the caption and the "turn the phone" screen stay above it. */
+.scene.on.carrying{z-index:auto}
+.drag.carry{z-index:29}
+.drag.item.done:not(.carry){z-index:1}   /* in its place it rests on the frame, not under its white veil */
+.item.picked{box-shadow:0 0 0 5px var(--coral),0 12px 26px rgba(16,72,98,.25)}
+.kid.picked .char{filter:drop-shadow(0 0 10px rgba(255,138,128,.95)) drop-shadow(0 0 3px rgba(255,138,128,.9))}
+.glow{animation:glow 2.2s ease-in-out 3}
+@keyframes glow{50%{box-shadow:0 0 0 7px rgba(255,138,128,.55),0 6px 16px rgba(16,72,98,.18)}}
+.zone.glow{animation:zglow 2.2s ease-in-out 3}
+@keyframes zglow{50%{background:rgba(255,255,255,.95);box-shadow:0 0 26px rgba(255,138,128,.75)}}
+/* hint hand */
+.hand{position:absolute;left:0;top:0;width:86px;height:104px;z-index:28;pointer-events:none;opacity:0;transition:opacity .5s;filter:drop-shadow(0 6px 10px rgba(16,72,98,.25))}
+.hand.in{opacity:1}
+/* success — calm: soft still rays instead of confetti */
+.rays{position:absolute;left:-40px;top:-60px;width:880px;height:880px;border-radius:50%;
+  background:repeating-conic-gradient(from 0deg,rgba(255,206,120,.28) 0 7deg,rgba(255,206,120,0) 7deg 18deg);
+  -webkit-mask:radial-gradient(circle,#000 0 18%,rgba(0,0,0,.55) 40%,transparent 68%);mask:radial-gradient(circle,#000 0 18%,rgba(0,0,0,.55) 40%,transparent 68%)}
+.halo{position:absolute;left:110px;top:80px;width:560px;height:560px;border-radius:50%;background:radial-gradient(circle,rgba(255,246,222,.98),rgba(255,226,170,.45) 45%,rgba(255,226,170,0) 72%)}
+.suc-bg{background:radial-gradient(55% 75% at 30% 48%,rgba(255,255,255,.95),rgba(255,255,255,0) 70%),linear-gradient(#FFF7EE,#FFE6D8)}
+.cf{position:absolute;left:0;top:0;border-radius:3px;pointer-events:none;will-change:transform,opacity}
+.cfx{contain:strict;overflow:hidden}.rays,.halo{will-change:transform}
+.float{will-change:transform;animation:fl 3.2s ease-in-out infinite}
+@keyframes fl{50%{transform:translateY(-14px)}}
+.sbub{position:absolute;left:600px;top:118px;width:560px;height:240px;overflow:visible;filter:drop-shadow(0 0 9px rgba(255,138,128,.45))}
+.sbub path{fill:#fff;stroke:#F6ABA5;stroke-width:3}
+.suc-grp{position:absolute;left:648px;top:166px;width:500px;height:112px;display:flex;align-items:center;justify-content:center;gap:34px}
+.suc-grp img{width:62px;height:auto;flex:none}
+.suc-grp b{font-weight:700;font-size:80px;line-height:1;color:#fff;text-shadow:0 3px 0 rgba(160,50,40,.35)}
+/* finish button */
+.fin{left:735px;top:560px;width:260px;height:86px}
+.fin.mapfin{left:662px;top:596px;width:216px;height:72px;font-size:36px}
+.mapagain{left:430px;top:596px;width:216px;height:72px}
+/* outro — a 5-second closing clip: the two kids wave, the flowers open behind them, the logo arrives at 00:03 */
+.outro{background:#E0F2F7}
+.o-glow{position:absolute;left:240px;top:-120px;width:800px;height:800px;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.95),rgba(255,255,255,0) 65%)}
+.o-shadow{animation:oIn 1s var(--ease) both!important;animation-delay:var(--dl)!important;opacity:.0}
+.o-fl{position:absolute;opacity:0;animation:oFl 1.1s var(--ease) both;animation-delay:var(--dl)}
+@keyframes oFl{from{opacity:0;scale:.55;rotate:-25deg}to{opacity:.6;scale:1;rotate:0deg}}
+.o-kid{position:absolute;opacity:0;transform-origin:50% 92%;animation:oIn 1s var(--ease) both,oWave 1.5s ease-in-out 1.1s 2;animation-delay:var(--dl),calc(var(--dl) + 1.1s)}
+@keyframes oIn{from{opacity:0;translate:0 36px}to{opacity:var(--op,1);translate:0 0}}
+@keyframes oWave{0%,100%{rotate:0deg}30%{rotate:-2.2deg}70%{rotate:2.2deg}}
+.o-logo{position:absolute;opacity:0;animation:oLogo 1.1s ease both 3s}
+@keyframes oLogo{from{opacity:0;scale:.9}to{opacity:1;scale:1}}
+.again-btn{position:absolute;left:500px;top:588px;width:280px;height:84px;border-radius:24px;background:var(--btn);color:#fff;font-weight:800;font-size:36px;box-shadow:0 12px 28px rgba(26,74,122,.32)}
+.calm .o-kid{animation:oIn .4s ease both;animation-delay:var(--dl)}
+
+/* ===================== ABLE UI kit — one set of rules for the whole game =====================
+   depth = "you can press or move this": only pressable things have the bottom edge; things to look at get a soft shadow only.
+   radii: card 48 · tile 40 · pill 999.   colours: ink = press here · coral = chosen / done.                                   */
+:root{--r-card:48px;--r-tile:40px;--press:0 5px 0 var(--edge),0 10px 20px rgba(16,72,98,.14);--press-up:0 8px 0 var(--edge),0 14px 26px rgba(16,72,98,.18);
+  --rest:0 10px 26px rgba(16,72,98,.14);--chosen:0 5px 0 #FFC9C3,0 10px 20px rgba(16,72,98,.12)}
+.ch .card{border-radius:var(--r-card)}
+.ch .lbl{border-radius:20px}
+.emo{border:2.5px solid var(--line);border-radius:var(--r-card);box-shadow:var(--press)}
+.emo.in:hover{border-color:var(--edge);box-shadow:var(--press-up)}
+.emo.sel{border:3px solid var(--coral);box-shadow:var(--chosen);background:var(--coral-soft)}
+.emo.sel b{color:var(--coral-deep)}
+.item{border-radius:var(--r-tile);border:2.5px solid var(--line);box-shadow:var(--press)}
+.item:not(.done):hover{box-shadow:var(--press-up)}
+.item.picked{border-color:var(--coral);box-shadow:var(--chosen),0 0 0 6px rgba(255,138,128,.25)}
+.item.done{box-shadow:var(--rest)}
+.zone{border-radius:var(--r-tile)}
+.zone.hl{box-shadow:none;background:rgba(255,236,234,.88);border-color:var(--coral)}
+.sq{border-radius:var(--r-tile);border:2.5px solid var(--line);box-shadow:var(--rest)}
+.sq.pink{border-color:var(--coral);box-shadow:var(--rest)}
+#hud{box-shadow:var(--rest)}
+/* "look here" is a calm breath, never a glow */
+@keyframes glow{50%{scale:1.045}}
+@keyframes zglow{50%{background:rgba(255,236,234,.9);border-color:var(--coral)}}
+
+/* ===================== ready to play ===================== */
+/* while the character still talks, the things to choose wait dimmed; when they may be used, they wake up once (with a soft sound) */
+.ch,.emo{transition:opacity .7s ease,filter .7s ease,transform .9s var(--ease),translate .4s cubic-bezier(.3,.7,.3,1),border-color .3s,box-shadow .3s,background .3s}
+.locked .ch.in,.locked .emo.in{opacity:.88;filter:saturate(.85)}
+.wake{animation:wake .75s var(--ease) both}
+@keyframes wake{0%{scale:1}45%{scale:1.025}100%{scale:1}}
+/* every press is felt: the thing gives a little under the finger */
+.ch:active,.emo:active,.item:not(.done):active,.zone:active,#bTalk:not([aria-disabled=true]):active .again{scale:.96}
+/* the forward arrow arrives with one breath, so the child notices it */
+.nav.arrive{animation:arrive 1.1s var(--ease) 1}
+@keyframes arrive{0%{scale:.55;opacity:0}55%{scale:1.12;opacity:1}100%{scale:1}}
+.calm .wake,.calm .nav.arrive{animation:none}
+
+/* ===================== touch ===================== */
+/* on small screens the whole game shrinks; these buttons never get smaller than ~48 real pixels */
+.nav{width:max(68px,calc(40px / var(--s,1)));height:max(68px,calc(40px / var(--s,1)));top:auto;bottom:30px}
+.nav svg{width:40%;height:40%}
+#back{left:auto;right:30px}
+#bTalk{width:max(64px,calc(40px / var(--s,1)));height:max(64px,calc(40px / var(--s,1)))}
+#bTalk .again{width:53%;height:53%}
+#hud{left:calc(max(64px,calc(40px / var(--s,1))) + 38px)}
+
+/* ===================== signpost path ===================== */
+/* sign = blue clay post + blue clay frame + white face (icon above the word). The blue is deeper than the sky so it stands out;
+   done = the frame turns coral, the face blush, with a check */
+:root{--sign-a:#8CC5E4;--sign-b:#5EA5CB;--sign-c:#4B92B8}
+.spost{position:absolute;border-radius:10px;background:linear-gradient(90deg,var(--sign-c),var(--sign-a) 45%,var(--sign-b));box-shadow:0 3px 4px rgba(16,72,98,.18);opacity:0;transition:opacity .5s,background .7s}
+.sboard{position:absolute;padding:calc(11px * var(--s));border-radius:calc(26px * var(--s));background:linear-gradient(var(--sign-a),var(--sign-b) 70%,var(--sign-c));
+  box-shadow:inset 0 2px 1px rgba(255,255,255,.55),inset 0 -3px 2px rgba(20,70,100,.22),0 10px 18px rgba(16,72,98,.22);opacity:0;transform:translateY(12px) scale(.85);transform-origin:50% 100%;
+  transition:opacity .5s,transform .6s cubic-bezier(.34,1.35,.5,1),background .7s}
+.sface{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(8px * var(--s));width:100%;height:100%;border-radius:calc(17px * var(--s));
+  background:linear-gradient(#FFFFFF,#F7F9FA);box-shadow:0 2px 3px rgba(20,70,100,.28),inset 0 -3px 0 rgba(16,72,98,.05);transition:background .7s}
+.sface .ico{height:52%;max-width:82%;object-fit:contain}
+.sface .fl{font-weight:700;line-height:1;color:var(--ink);font-size:calc(36px * var(--s));white-space:nowrap;transition:color .6s}
+.sboard .tk{position:absolute;right:-12px;top:-12px;width:40px;height:40px;border-radius:50%;background:var(--coral);border:3px solid #fff;display:grid;place-items:center;transform:scale(0);transition:transform .5s var(--ease) .25s;box-shadow:0 4px 10px rgba(232,102,93,.35)}
+.sboard .tk svg{width:20px;stroke:#fff;stroke-width:4.5;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.st.in .spost,.bx.in .spost{opacity:1}
+.st.in .sboard,.bx.in .sboard{opacity:1;transform:none}
+.bx.pink .sboard{background:linear-gradient(#FFB9B1,#F59088 70%,#E8665D)}
+.bx.pink .spost{background:linear-gradient(90deg,#E8665D,#FFB9B1 45%,#F59088)}
+.bx.pink .sface{background:linear-gradient(#FFFFFF,#FFF4F2)}.bx.pink .fl{color:var(--coral-deep)}.bx.pink .tk{transform:scale(1)}
+.calm .sboard{transition:opacity .3s}
+/* the title on the hanging sign */
+.sgt{position:absolute;display:flex;align-items:center;justify-content:center;gap:12px;padding:0 14px;overflow:hidden;inset:auto}
+.sgt img{height:52px;width:auto;flex:none}
+.sgt b{flex:none;font-weight:700;color:var(--ink);white-space:nowrap;line-height:1;padding-bottom:3px}
+.calm .face .ico{transition:none}
+
+/* ===================== hanging sign title ===================== */
+/* a clay board drawn in code to the size of the words (hand-made shape, warm sand rim, raised white face), hanging in front of
+   two real 3D clay ropes whose rings hook behind its top edge */
+.tab.hang{top:58px;min-height:0;display:block;padding:20px 22px 24px;border:0;border-radius:0;background:none;box-shadow:none;filter:drop-shadow(0 10px 12px rgba(16,72,98,.18));isolation:isolate}
+.tab.hang .clay{position:absolute;left:0;top:0;z-index:-1;overflow:visible}
+.tab.hang .hf{display:flex;align-items:center;gap:14px;padding:0 19px}   /* same room on both sides: the words sit in the middle of the board */
+.tab.hang .ib{width:auto;height:58px;border-radius:0;background:none}
+.tab.hang .ib img{height:54px;width:auto;max-width:64px;max-height:none}
+.tab.hang .rope{position:absolute;top:-58px;height:76px;width:auto;z-index:-2}
+.tab.hang .rope.l{left:14%}.tab.hang .rope.r{right:14%}
+
+/* ===================== floating stops on the coin path ===================== */
+.fsh{position:absolute;width:80px;height:16px;border-radius:50%;background:radial-gradient(closest-side,rgba(16,72,98,.28),rgba(16,72,98,0));opacity:0;transition:opacity .6s}
+.fsi{position:absolute;display:grid;place-items:center;opacity:0;transform:translateY(18px) scale(.8);transition:opacity .6s,transform .8s cubic-bezier(.25,.8,.25,1)}
+.fsi img{max-width:100%;max-height:100%;object-fit:contain;filter:drop-shadow(0 8px 10px rgba(16,60,90,.22))}
+.fst{position:absolute;translate:-50% 0;display:flex;align-items:center;padding:0 20px 3px;border-radius:14px;border:3.5px solid #D2B28C;white-space:nowrap;font-weight:700;font-size:32px;line-height:1;
+  background:linear-gradient(#FFFFFF,#F7F9FA);color:var(--ink);box-shadow:0 0 0 1px rgba(169,132,91,.35),0 6px 12px rgba(90,60,30,.18);opacity:0;transform:translateY(10px);transition:opacity .5s .25s,transform .6s .25s,background-color .7s ease,color .7s ease,box-shadow .7s ease}
+.fst .tk{position:absolute;right:-14px;top:-14px;width:34px;height:34px;border-radius:50%;background:var(--coral);border:3px solid #fff;display:grid;place-items:center;transform:scale(0);transition:transform .5s var(--ease) .3s;box-shadow:0 4px 10px rgba(232,102,93,.35)}
+.fst .tk svg{width:17px;stroke:#fff;stroke-width:4.5;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.st.in .fsh,.bx.in .fsh{opacity:1}
+.st.in .fsi,.bx.in .fsi,.st.in .fst,.bx.in .fst{opacity:1;transform:none}
+.bx .fsi{transform:none;transition:opacity .2s}
+/* path slides: the sky behind the stops is softly out of focus so the icons stand out */
+.skyblur{position:absolute;inset:0;pointer-events:none;background:rgba(255,255,255,.35);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);-webkit-mask:radial-gradient(ellipse 40% 26% at 66% 38%,#000 50%,transparent 100%);mask:radial-gradient(ellipse 40% 26% at 66% 38%,#000 50%,transparent 100%)}
+.bx.pink .fst{background-color:#E2625A;color:#fff}.bx.pink .fst .tk{transform:scale(1);background:#fff;border-color:#fff;box-shadow:0 3px 8px rgba(200,80,70,.3)}.bx.pink .fst .tk svg{stroke:#DC5A50}
+.bx.pink .fsi img{filter:drop-shadow(0 8px 10px rgba(16,60,90,.22))}
+
+/* the clay board family: a hanging board for every title (opening + success too) */
+.board0{position:absolute;isolation:isolate;filter:drop-shadow(0 12px 14px rgba(16,72,98,.18))}
+.board0 .clay{position:absolute;left:0;top:0;z-index:-1;overflow:visible}
+.board0 .rp{position:absolute;bottom:calc(100% - 20px);height:240px;width:30px;z-index:-2}
+.board0 .rp::before{content:'';position:absolute;left:0;right:0;top:0;bottom:80px;background:url(assets/img/rope_twist.webp) center bottom/30px auto repeat-y}
+.board0 .rp::after{content:'';position:absolute;left:0;right:0;bottom:0;height:85px;background:url(assets/img/rope_clay.webp) center bottom/30px auto no-repeat}
+.board0 .rp.l{left:16%}.board0 .rp.r{right:16%}
+
+
+/* stop labels: a small board on a thin wooden post that stands on the pad */
+.fpo{position:absolute;width:10px;border-radius:5px 5px 3px 3px;background:linear-gradient(90deg,#B48E66,#D9BB95 45%,#A9845B);box-shadow:0 2px 3px rgba(90,60,30,.25);opacity:0;transition:opacity .5s .2s}
+.st.in .fpo,.bx.in .fpo{opacity:1}
+.fst{border:0;border-radius:16px;padding:0 20px 3px;font-size:32px;background:none;background-color:#fff;
+  box-shadow:0 6px 14px rgba(16,60,90,.16)}
+.bx.pink .fst{box-shadow:0 6px 14px rgba(232,102,93,.28)}
+
+.ribbon{position:absolute;overflow:visible}
+.suc-grp img{filter:drop-shadow(0 3px 4px rgba(120,30,20,.3))}
+
+.rb-t{font-family:inherit;font-weight:700;font-size:76px;fill:#fff;paint-order:stroke;stroke:rgba(170,60,50,.25);stroke-width:3px;filter:drop-shadow(0 3px 0 rgba(160,50,40,.3))}
+.s-medal{position:absolute;object-fit:contain;transform-origin:50% 0;filter:drop-shadow(0 10px 12px rgba(150,60,40,.3));opacity:0}
+.f.in .s-medal{animation:mdrop 1s cubic-bezier(.25,.8,.3,1) 1.5s both}
+@keyframes mdrop{from{opacity:0;transform:translateY(-70px)}to{opacity:1;transform:none}}
+.calm .f.in .s-medal{animation:none;opacity:1}
+/* routine: a picture as the drop target (zone.img → zone.doneImg); the item goes into it */
+.zone.zimg img{position:absolute;left:8%;top:8%;width:84%;height:84%;object-fit:contain;pointer-events:none;transition:opacity .6s ease}
+.zone.zimg .z1{opacity:0}.zone.zimg.filled{border-color:transparent;background:transparent}
+.zone.zimg.filled .z0{opacity:0}.zone.zimg.filled .z1{opacity:1}
+.drag.item.gone{opacity:0!important;pointer-events:none;transition:transform .8s var(--ease),opacity .4s ease .6s}
+/* say / tapAction: a character that can walk; pictures that come and go */
+.walk{transition:transform 1.4s var(--ease)}
+.sit.f{transition:opacity var(--d,.9s) ease,transform var(--d,.9s) var(--ease),translate 1.1s var(--ease),scale 1.1s var(--ease),rotate 1.1s var(--ease)}
+.sit.scrub{animation:scrub .34s ease-in-out infinite}.calm .sit.scrub{animation-duration:.9s}
+@keyframes scrub{0%,100%{transform:translate(0,0) rotate(0)}25%{transform:translate(-9px,3px) rotate(-5deg)}75%{transform:translate(9px,-3px) rotate(5deg)}}.sit.out{opacity:0!important}
+.calm .walk{transition-duration:.35s}
+.now,.now *{transition:none!important}
+/* tapAction: the tap button (a calm ring over the picture's tap), the cup that fills from the bottom up, the white fade */
+.tap{position:absolute;translate:-50% -50%;width:max(var(--w),calc(40px / var(--s,1)));height:max(var(--h),calc(40px / var(--s,1)));border-radius:50%;z-index:5;opacity:0;transition:opacity .6s ease}
+.tap span{position:absolute;inset:0;border-radius:50%;border:4px dashed rgba(21,96,130,.45);background:rgba(255,255,255,.3);transition:border-color .4s,background .4s}
+.tap.in{opacity:1}.tap.ready span{border-color:var(--coral);background:rgba(255,236,234,.45)}.tap.ready{animation:glow 2.2s ease-in-out 3}
+.tap.ready:hover span{background:rgba(255,236,234,.75)}.tap.used{opacity:0;pointer-events:none}.tap:not(.used):active{scale:.96}
+.calm .tap.ready{animation:none}
+.tap.noveil span,.tap.noveil.ready span,.tap.noveil.ready:hover span{background:none}   /* tap.veil:false — the picture keeps its full colours; the ring, the pulse and the keyboard focus stay */
+.tcup{position:absolute;transition:opacity .6s ease,transform 1.4s var(--ease)}.tcup img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none}
+.tcup .full{clip-path:inset(100% 0 0 0);transition:clip-path var(--fill,2.5s) linear}.tcup.filled .full{clip-path:inset(0 0 0 0)}
+.tcup.fade .full{clip-path:none;opacity:0;transition:opacity var(--fill,2.5s) ease}.tcup.fade.filled .full{opacity:1}   /* reveal:'fade' — the full cup fades in over the empty one */
+.tcup.gone{opacity:0!important}.calm .tcup{transition-duration:.35s}
+.wipe{position:absolute;inset:0;z-index:15;background:#fff;opacity:0;pointer-events:none;transition:opacity .9s ease}.wipe.in{opacity:1}
+/* running water (s.water): a soft stream drawn in code from the tap down, with a little splash. .on = running, .over = just closed */
+.water{position:absolute;pointer-events:none;clip-path:inset(0 -30px 100% -30px);transition:clip-path .6s ease-in}
+.water.on{clip-path:inset(0 -30px -20px -30px)}.water.over{clip-path:inset(100% -30px -20px -30px);opacity:0;transition:clip-path .6s ease-in,opacity .2s ease .5s}
+.water i{position:absolute;inset:0;border-radius:40% 40% 46% 46%/6% 6% 4% 4%;
+  background:linear-gradient(90deg,rgba(205,238,252,.95),#FFFFFF 45%,rgba(228,247,255,.96) 75%,rgba(190,230,250,.95));box-shadow:0 0 0 1.5px rgba(40,120,170,.45),0 0 6px rgba(255,255,255,.8)}   /* nearly white, so it shows against a light blue tap */
+.water i::after{content:'';position:absolute;inset:0;border-radius:inherit;background:repeating-linear-gradient(180deg,rgba(120,195,232,0) 0 9px,rgba(120,195,232,.55) 12px,rgba(120,195,232,0) 16px 23px);animation:flow .45s linear infinite;opacity:.8}
+.water b{position:absolute;left:50%;bottom:-7px;width:max(34px,260%);height:13px;translate:-50% 0;border-radius:50%;border:2.5px solid rgba(120,195,232,.9);background:rgba(215,243,255,.6);animation:splash .9s ease-out infinite}
+@keyframes flow{from{background-position:0 0}to{background-position:0 23px}}
+@keyframes splash{0%{scale:.6;opacity:.95}100%{scale:1.15;opacity:.25}}
+.calm .water i::after,.calm .water b{animation:none}.calm .water{transition-duration:.01s}
+/* tapAction zoom (s.zoom): the picture moves closer to the tap; the title steps aside; signs and buttons stay where they are */
+.world{position:absolute;inset:0;transform-origin:0 0;transition:transform 1.6s var(--ease)}.calm .world{transition:none}
+.tt.bye{translate:0 -260px;opacity:0!important;transition:translate .5s ease-in,opacity .5s ease}
+/* titleSwap: the old sign leaves, then the new one arrives. The rules just below move it; with titleByBg (on in every game) that happens only between backgrounds */
+.tt.wait{translate:0 -260px;opacity:0!important;transition:none}
+.tt.come{transition:translate .75s cubic-bezier(.3,1.35,.5,1),opacity .35s ease}
+.calm .tt.bye,.calm .tt.wait,.calm .tt.come{translate:none}
+.calm .tt.come{transition:opacity .5s ease}
+/* tfade (titleByBg, or GAME.titleFade): the old sign fades out, then the new one fades in, without moving */
+.tfade .tt.down{transform:none}
+.tfade .tt.bye{translate:none;transition:opacity .6s ease}
+.tfade .tt.wait{translate:none}
+.tfade .tt.come{transition:opacity .9s ease}
+/* titleByBg (on by default): fade like above, but a new background = the old sign goes up and the new one comes down (class slide,
+   also for a sign that is shown later by a cue). Calm, and a return to a finished slide, never move. */
+.tfade .tt.slide{transition:translate .75s cubic-bezier(.3,1.35,.5,1),opacity .35s ease}
+.tfade .tt.slide:not(.in){translate:0 -260px}
+.tfade .tt.bye.slide{translate:0 -260px;transition:translate .5s ease-in,opacity .5s ease}
+.tfade .tt.wait.slide{translate:0 -260px;transition:none}
+.tfade .tt.come.slide{transition:translate .75s cubic-bezier(.3,1.35,.5,1),opacity .35s ease}
+.calm .tt.slide{translate:none!important}
+/* rinsing: a few small bubbles by the mouth (tapAction cue 'rinse') */
+.rinse{position:absolute;width:0;height:0;pointer-events:none;opacity:0;transition:opacity .4s ease}.rinse.in{opacity:1}
+.rinse i{position:absolute;border-radius:50%;background:rgba(215,243,255,.9);border:2px solid rgba(70,160,210,.85);animation:bub 1.1s ease-in-out infinite}
+@keyframes bub{0%,100%{translate:0 0;scale:.85}50%{translate:0 -7px;scale:1.12}}
+.calm .rinse i{animation:none}
+/* a short film inside the slide (s.film, cue 'film'): covers the picture, under the title and the signs */
+.film{position:absolute;inset:0;overflow:hidden;visibility:hidden;opacity:0;pointer-events:none}.film.in{visibility:visible;opacity:1}.calm .film.in{transition:opacity .35s ease}
+/* GAME.lock: while the instruction is spoken nothing can be pressed or dragged */
+.scene.held button{cursor:default}
+</style>
+
+<script>
+/* which game to play: index.html?game=<folder in games/>; no parameter = the template */
+var GAME_ID=(new URLSearchParams(location.search).get('game')||'_template').replace(/[^\w-]/g,'');
+document.write('<script src="../games/'+GAME_ID+'/game.js"><\/script>');
+</script>
+<script>
+{
+/* =====================================================================
+   GAME DATA — what the studio will generate.
+   Geometry: template units (1280x720), copied from the Storyline file.
+   Timing: t = seconds on the slide timeline (from Storyline). The engine never lets two voices
+   overlap: a voice waits for the previous one (+ a pause), and everything after it waits too.
+   cue:'x' = a visual moment fired together with that event.
+   Captions: fixed narration from the template script; variable narration (text:'') comes from each game's script.
+   ===================================================================== */
+const A = n => n.includes('/')?n:`assets/audio/${n}.mp3`, I = n => n.includes('/')?n:`assets/img/${n}.webp`, E_ = n => A('e_'+n);   // a full path (a game's own file) passes through
+const CHARS = {
+  ofek:{name:'אופק', g:'m', nameAudio:A('name_ofek'), stand:'ofek_stand', pockets:'ofek_pockets', jump:'ofek_jump', arms:'ofek_arms'},
+  ella:{name:'אלה',  g:'f', nameAudio:A('name_ella'), stand:'ella_stand', pockets:'ella_pockets', jump:'ella_jump', arms:'ella_arms'}};
+const ASP={ofek_calm:.422,ofek_confused:.42,ofek_worried:.411,ofek_sad:.431,ofek_happy:.382,ofek_stand:.375,ofek_pockets:.378,ofek_jump:.585,ofek_arms:.36,
+           ella_calm:.329,ella_confused:.396,ella_worried:.328,ella_sad:.352,ella_happy:.336,ella_stand:.332,ella_pockets:.382,ella_jump:.632,ella_arms:.332};
+const EMO_BODY = {ragua:'calm', mevulbal:'confused', hosesh:'worried', atzuv:'sad'};
+const TEMPO = 1.1;   // whole game a little slower than the Storyline timeline
+/* GAME.lock: nothing can be dragged, pressed, chosen or skipped until the instruction has been spoken to the end.
+   On in every game (Snir, 2026-12-14). A game that does not want it writes lock:false. */
+const LOCK_ALL = true;
+const GAP = .6;      // minimum silence between two narration clips (seconds)
+
+const GAME_DIR=`../games/${GAME_ID}/`, GA=n=>`${GAME_DIR}assets/audio/${n.includes('.')?n:n+'.mp3'}`, GE=n=>GA('e_'+n), GI=n=>`${GAME_DIR}assets/img/${n.includes('.')?n:n+'.webp'}`;   // a name with an extension (x.wav, x.png) keeps it
+if(typeof window.ABLE_GAME!=='function'){document.body.innerHTML=`<p style="font:24px sans-serif;padding:40px" dir="rtl">לא נמצא משחק בשם "${GAME_ID}" (games/${GAME_ID}/game.js)</p>`;throw new Error('game not found: '+GAME_ID)}
+const GAME = window.ABLE_GAME({A,I,E_,GA,GE,GI});   // the game's content lives in games/<slug>/game.js
+/* every trigger slide opens with the calm alert sound (sfx_alert), as in teeth (Snir, 2026-12-17: "in all games, as a rule").
+   A game that already plays sfx_alert in that slide, or in the slide just before it (where the title drops), keeps its own timing; a slide that does not want it writes alert:false */
+{const hasAlert=x=>x&&x.N&&Object.values(x.N).some(l=>Array.isArray(l)&&l.some(e=>String(e.a||'').includes('sfx_alert')));
+ GAME.slides.forEach((s,i)=>{if(s.type!=='trigger'||s.alert===false||!s.N||hasAlert(s)||hasAlert(GAME.slides[i-1]))return;   // the slide before often drops the title and already sounds it
+  Object.values(s.N).forEach(l=>Array.isArray(l)&&l.unshift({t:0,a:A('sfx_alert'),fx:1}))})}
+
+/* ================= AUDIO (Web Audio: instant, sample-accurate, real volume control on iPad/iPhone) ================= */
+const $=s=>document.querySelector(s), stage=$('#stage'), box=$('#box'), bar=$('#bar'), scenes=$('#scenes'), cap=$('#cap'), capT=cap.firstChild, wrap=$('#wrap'), talkBtn=$('#bTalk');
+const LOCK=GAME.lock??LOCK_ALL;
+// on in every game (Snir, 2026-12-17): the sign moves only when the background changes, otherwise it fades. titleByBg:false turns it off in one game
+const BYBG=GAME.titleByBg??true;
+if(GAME.titleFade||BYBG)stage.classList.add('tfade');
+// on in every game (Snir, 2026-12-14); a game that does not want one of them writes false
+const SWAP=GAME.titleSwap??true, HEAR=GAME.hearTitle??true, RESET=GAME.resetOnSwitch??true;
+const STUDIO=!!GAME.studio;   // editing bar: on while a game is being built (game.js studio:true); switched off when Snir approves the game
+const AC=window.AudioContext||window.webkitAudioContext, ctx=new AC();
+const gVoice=ctx.createGain(), gFx=ctx.createGain(), gMusic=ctx.createGain(), an=ctx.createAnalyser();
+an.fftSize=512;gVoice.connect(an);an.connect(ctx.destination);gFx.connect(ctx.destination);gMusic.connect(ctx.destination);gMusic.gain.value=0;gFx.gain.value=.9;
+const BUF=new Map(), READY=new Map();
+/* file:// (the engine opened straight from the folder): Chrome blocks fetch() there, and an <audio> routed into Web Audio comes out silent
+   (cross-origin), so in that case each clip plays through its own Audio element instead (volume, pause, end, cut all handled below).
+   http/https: nothing changes, everything goes through Web Audio as before. */
+const FILE=location.protocol==='file:';
+function load(src){if(FILE)return loadEl(src);if(!src)return Promise.resolve(null);if(!BUF.has(src))BUF.set(src,fetch(src).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()})
+  .then(b=>new Promise((res,rej)=>ctx.decodeAudioData(b,res,rej))).then(b=>{READY.set(src,b);return b}).catch(()=>{READY.set(src,null);return null}));return BUF.get(src)}
+const now=()=>ctx.currentTime;
+// file mode: READY holds {duration} (like a buffer); a playing clip is a node-like object {buffer:{duration},onended,stop(when)}
+function loadEl(src){if(!src)return Promise.resolve(null);
+  if(!BUF.has(src))BUF.set(src,new Promise(res=>{const el=new Audio();let fin=0,to=0;
+    const end=ok=>{if(fin)return;fin=1;clearTimeout(to);const b=ok?{duration:isFinite(el.duration)?el.duration:Infinity}:null;READY.set(src,b);res(b)};
+    to=setTimeout(()=>end(0),10000);el.preload='auto';
+    el.addEventListener('loadedmetadata',()=>end(1),{once:true});el.addEventListener('error',()=>end(0),{once:true});el.src=src;el.load()}));
+  return BUF.get(src)}
+const LIVE=new Set();   // file mode: clips playing now (paused and resumed together with the story)
+function playEl(src,dest,onEnd,off=0){const b=READY.get(src);if(!b){onEnd&&onEnd();return null}
+  const el=new Audio(src),o=Math.min(off,b.duration*.5)||0;el.preload='auto';el.volume=dest===gVoice?1:gFx.gain.value;
+  let seen=-1,since=0;   // for stuck(): the last position that moved, and when
+  const n={el,buffer:{duration:b.duration},onended:null,stopAt:Infinity,done:0,
+    stuck(){const t=el.currentTime,ms=performance.now(),d=el.duration;if(state.paused||document.hidden||t!==seen){seen=t;since=ms;return false}return ms-since>((isFinite(d)?Math.max(0,d-t):SLACK)+SLACK)*1000},
+    fin(){if(n.done)return;n.done=1;LIVE.delete(n);try{el.pause();el.removeAttribute('src');el.load()}catch(e){}n.onended&&n.onended()},
+    stop(when){if(n.done)return;const left=when==null?0:when-now();if(left>0){n.stopAt=Math.max(el.currentTime,o)+left;return}n.fin()},
+    play(){el.play().catch(e=>{if(e&&e.name==='NotAllowedError')n.fin()})}};
+  if(o>0){try{el.currentTime=o}catch(e){}el.addEventListener('loadedmetadata',()=>{if(el.currentTime<o)el.currentTime=o},{once:true})}
+  el.addEventListener('ended',()=>n.fin());el.addEventListener('error',()=>n.fin());
+  n.onended=()=>{job.nodes.delete(n);onEnd&&onEnd()};job.nodes.add(n);LIVE.add(n);if(!state.paused)n.play();return n}
+let mVol=0;const MEL=new Set();   // file mode: music elements and their shared level (the gMusic gain of the Web Audio path)
+function musicEl(src){const el=new Audio(src);el.loop=true;el.volume=mVol;const n={el,stop(){MEL.delete(n);try{el.pause();el.removeAttribute('src');el.load()}catch(e){}}};
+  MEL.add(n);if(!state.paused)el.play().catch(()=>{});return n}
+if(FILE)setInterval(()=>{if(state.paused)return;
+  LIVE.forEach(n=>{if(n.el.currentTime>=n.stopAt)n.fin()});   // e.cut: stop before the trailing silence
+  const t=musicLevel();mVol+=(t-mVol)*(1-Math.exp(-.03/(t>mVol?MUSIC_RISE:.25)));if(Math.abs(t-mVol)<.002)mVol=t;   // same glide as setTargetAtTime(.25)
+  MEL.forEach(n=>n.el.volume=Math.max(0,Math.min(1,mVol)))},30);
+function filePause(p){LIVE.forEach(n=>p?n.el.pause():n.play());MEL.forEach(n=>p?n.el.pause():n.el.play().catch(()=>{}))}
+const store={get(k,d){try{const v=localStorage.getItem('able.'+k);return v===null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('able.'+k,JSON.stringify(v))}catch(e){}}};
+let EDIT=false;
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const state={i:0,char:null,emotion:null,done:{},placed:{},music:store.get('music',true),caps:store.get('caps',true),motion:store.get('motion',!reduce),paused:false};
+
+// music: one looping buffer through its own gain (ducked under every voice)
+const MUSIC_VOL=.3,DUCK=.12,MUSIC_RISE=.9,VOICE_FADE=.03,MUSIC_HOLD=700;   /* MUSIC_RISE: time constant (s) of the music coming back up (soft); going down stays .25. VOICE_FADE: seconds of fade-out at the end of every voice clip, so a file with a sharp end never clicks */let musicNode=null,musicWanted=false,voiceT=-1e9,holdTimer=0;   // MUSIC_HOLD: music stays low through a run of clips, and rises only after the last voice clip of the slide, plus this many ms (0 = off)
+const holdEnd=()=>Math.max(voiceT+MUSIC_HOLD,performance.now()-voiceT<4000?soonT:0);   // after the last voice: MUSIC_HOLD ms, or until the slide moves on by itself if that is later (so music does not pop up between two slides)
+const musicLow=()=>job.voice>0||(MUSIC_HOLD>0&&([...job.tracks].some(t=>t.more&&t.more())||performance.now()<holdEnd()));   // low while any running sequence still has a voice clip to play (timed, gapped, queued), then MUSIC_HOLD ms after the last one. MUSIC_HOLD=0 turns it off
+function musicLevel(){return musicWanted&&state.music?(musicLow()?MUSIC_VOL*DUCK:MUSIC_VOL):0}
+function duck(){if(job.voice>0)voiceT=performance.now();clearTimeout(holdTimer);if(!job.voice&&MUSIC_HOLD>0&&performance.now()<holdEnd())holdTimer=setTimeout(duck,holdEnd()-performance.now()+30);
+  if(FILE)return;gMusic.gain.cancelScheduledValues(now());{const t=musicLevel();gMusic.gain.setTargetAtTime(t,now(),t>gMusic.gain.value?MUSIC_RISE:.25)}}
+function musicOn(){musicWanted=true;if(!state.music){duck();return}
+  if(!musicNode)load(A('music_bg')).then(b=>{if(!b||musicNode||!musicWanted||!state.music)return;if(FILE)musicNode=musicEl(A('music_bg'));else{musicNode=ctx.createBufferSource();musicNode.buffer=b;musicNode.loop=true;musicNode.connect(gMusic);musicNode.start()}duck()});
+  duck()}
+function musicOff(){musicWanted=false;duck();const n=musicNode;musicNode=null;if(n)setTimeout(()=>{try{n.stop()}catch(e){}},1400)}
+
+/* ================= TIMELINE =================
+   Events run in order on the audio clock (so "pause" freezes everything at once).
+   A voice never starts while another voice is playing; if it has to wait, every later event waits with it,
+   so pictures stay together with their words. A clip that is still loading also holds the line instead of drifting. */
+let job={id:0,tracks:new Set(),nodes:new Set(),voice:0,voiceEnd:-9,last:null};
+/* storyOn: the slide is in the middle of something that will go on by itself — a running sequence (silences between sentences, a film and a late start are part
+   of it), or a moment between two sequences (soon: an answer that is still loading, a slide that is about to move on). soon() has a time limit, so it can never
+   stay on for ever. Waiting for the child is not part of it. While it is on, "hear again" rests: pressing it would cut the story off. */
+let soonT=0;const soon=s=>{soonT=performance.now()+s*1000}, storyOn=()=>busy()||performance.now()<soonT;
+let capTimer=0,capSrc='';
+function setCap(t,src){clearTimeout(capTimer);if(src!==undefined)capSrc=src||'';t=t||(capSrc&&store.get('cap:'+capSrc,''))||'';
+  capT.textContent=t;cap.classList.toggle('empty',!t&&!(EDIT&&capSrc));capT.dataset.ph=EDIT&&capSrc&&!t?'כאן כותבים את הכתובית של המשפט הזה…':'';if(t)fitCap()}
+function stopAll(keepName){job.id++;if(performance.now()<soonT)voiceT=performance.now();soonT=0;job.tracks.clear();job.nodes.forEach(n=>{if(keepName&&n._hover)return;n.onended=null;try{n.stop()}catch(e){}job.nodes.delete(n)});/* keepName: a name being said on hover may finish */if(job.voice>0)voiceT=performance.now();job.voice=0;job.voiceEnd=-9;if(!EDIT)setCap('','');duck();talkState()}
+function playNode(src,dest,onEnd,off=0){if(FILE)return playEl(src,dest,onEnd,off);const b=READY.get(src);if(!b){onEnd&&onEnd();return null}
+  const n=ctx.createBufferSource();n.buffer=b;if(dest===gVoice&&VOICE_FADE>0){const g=ctx.createGain();g.connect(dest);n.connect(g);n._g=g}else n.connect(dest);n.onended=()=>{job.nodes.delete(n);onEnd&&onEnd()};job.nodes.add(n);const o=Math.min(off,b.duration*.5),over=now()+b.duration-o+SLACK;n.stuck=()=>now()>over;n.start(0,o);fadeEnd(n,now()+b.duration-o);return n}
+/* a voice clip ends with a short linear fade (VOICE_FADE), whatever its file's last samples are: no click at a hard cut. The clip keeps its full length */
+function fadeEnd(n,end){const g=n._g;if(!g)return;const f=Math.min(VOICE_FADE,Math.max(.005,end-now()));g.gain.cancelScheduledValues(0);g.gain.setValueAtTime(1,Math.max(now(),end-f));g.gain.linearRampToValueAtTime(0,end)}
+function run(evs,onCue,{replay=false}={}){
+  soonT=0;const id=job.id, list=evs.map((e,k)=>({...e,_k:k})).sort((a,b)=>((a.t||0)-(b.t||0))||(a._k-b._k));
+  if(!replay&&list.some(e=>e.a&&!e.fx))job.last=list.filter(e=>e.a&&!e.fx);   // what the "again" button repeats
+  list.forEach(e=>e.a&&load(e.a));
+  return new Promise(res=>{
+    const start=now()+.05;let shift=0,i=0,pending=0,pendingV=0;
+    const tr={more:()=>{for(let k=i;k<list.length;k++)if(list[k].a&&!list[k].fx)return true;return false},step(){
+      if(id!==job.id){res(false);return true}
+      while(i<list.length){const e=list[i],voice=e.a&&!e.fx;let due=start+(e.t||0)*TEMPO+shift;
+        if(voice||e.seq){if(job.voice||pendingV)return false;const free=job.voiceEnd+(e.gap??GAP);if(free>due){shift+=free-due;due=free}}
+        if(now()<due)return false;
+        if(e.a&&!READY.has(e.a)){if(!LOCK)return false;e._w??=now();if(now()-e._w<15)return false}   // still loading: wait, keep order (with LOCK at most 15 s: a stuck file must not keep the child locked out)
+        const late=now()-due;if(late>.08)shift+=late;
+        i++;
+        if(e.cue!==undefined&&onCue)onCue(e.cue,e);
+        if(e.a){pending++;
+          if(voice){job.voice++;setCap(e.text,e.a);duck();talkState()}
+          const n=playNode(e.a,voice?gVoice:gFx,()=>{pending--;if(voice&&id===job.id){job.voice=Math.max(0,job.voice-1);job.voiceEnd=now();voiceT=performance.now();duck();talkState();
+              if(!EDIT)capTimer=setTimeout(()=>{if(!job.voice)setCap('','')},2600)}});
+          if(n&&e.cut>0)try{const w=ctx.currentTime+Math.max(.05,n.buffer.duration-e.cut);n.stop(w);fadeEnd(n,w)}catch(err){}   // e.cut: seconds of trailing silence to skip
+          if(!n&&voice){/* missing file: behave as if it ended */}
+        }}
+      if(pending===0){res(id===job.id);talkState();return true}
+      return false}};
+    job.tracks.add(tr);duck();if(tr.step())job.tracks.delete(tr)})}
+let wasOn=false;setInterval(()=>{const on=storyOn();if(on!==wasOn){wasOn=on;cur&&talkState()}   // looked at before the steps: one sequence that hands over to the next is not an ending
+  job.tracks.forEach(t=>{if(t.step()){job.tracks.delete(t);duck()}})},30);
+const busy=()=>job.voice>0||[...job.tracks].length>0;
+/* watchdog: a clip whose "ended" never arrives would leave the child stuck, so SLACK seconds after it should have ended we end it ourselves, along the same path
+   and only once. Time is counted only while it can play (audio clock / a moving position), so a pause or a locked phone is not "stuck". */
+const SLACK=3;
+setInterval(()=>job.nodes.forEach(n=>{if(!n.stuck())return;if(FILE){n.fin();return}const end=n.onended;n.onended=null;try{n.stop()}catch(e){}end&&end()}),250);
+// hover / focus name sounds: mouse or keyboard only (never on touch, where a tap is also a choice), and never over a voice
+let lastPointer='mouse';addEventListener('pointerdown',e=>{lastPointer=e.pointerType;const t=e.target.closest&&e.target.closest('#stage button,#stage .drag,#bar button');if(t&&!t.closest('.locked')&&!t.matches('[disabled],[aria-disabled=true],.done'))UI.tap()},true);
+let hoverTok=0,quietFocus=0;
+const focusQuiet=el=>{quietFocus=1;try{el.focus({preventScroll:true})}finally{quietFocus=0}};   // the game moves the focus by itself: no name sound (it could hint the answer)
+function hoverSound(src){if(!src||quietFocus||job.voice||ctx.state!=='running'||lastPointer==='touch'||lastPointer==='pen')return;const tok=++hoverTok;
+  if(!READY.get(src)){load(src).then(b=>{b&&tok===hoverTok&&hoverSound(src)});return}
+  job.nodes.forEach(n=>{if(n._hover){n.onended=null;try{n.stop()}catch(e){}job.nodes.delete(n)}});
+  const n=playNode(src,gFx,null,.1);if(n)n._hover=1}
+
+// the name is said when the pointer arrives or the keyboard focus lands — not again when a click moves the focus (that was heard as a cut-off second "I am…")
+function nameHover(el,fn){el.onpointerenter=fn;el.onfocus=()=>{el.matches(':focus-visible')&&fn()};el.onpointerleave=el.onblur=()=>hoverTok++}
+
+/* ================= helpers ================= */
+const fc=()=>state.char||'ofek', CH=()=>CHARS[fc()], fem=()=>CH().g==='f';
+const nar=s=>s.N?s.N[fc()]:s.narration, per=o=>(o&&o[fc()])||o;
+const h=html=>{const d=document.createElement('div');d.className='scene';d.innerHTML=html;return d};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const at=(x,y,w,hh)=>`left:${x}px;top:${y}px;width:${w}px;height:${hh}px`;
+function show(el){if(!el)return;el.classList.add('in');el.removeAttribute('inert');el.querySelectorAll('[inert]').forEach(x=>x.removeAttribute('inert'))}
+function setNav({back=true,next=false}={}){const t=GAME.slides[state.i].type;if(t==='opening'||t==='anchor'||t==='end')next=false;$('#back').hidden=!back;
+  const n=$('#next'),was=n.hidden;n.hidden=!next;if(was&&next&&cur){n.classList.remove('arrive');   // coming back to a finished slide (REVISIT, or cur.quiet for its later steps): the arrow is simply there, no jump and no chime
+    if(!(REVISIT||cur.quiet)){void n.offsetWidth;n.classList.add('arrive');setTimeout(()=>n.classList.remove('arrive'),1200);UI.arrive()}}}
+const voices=evs=>(evs||[]).filter(e=>e.a&&!e.fx);
+const lastCap=evs=>{const v=voices(evs).sort((a,b)=>(a.t||0)-(b.t||0)),l=v[v.length-1];job.last=v;l&&setCap(l.text,l.a)};   // coming back to a moment of the story: its last caption stays on screen
+let REVISIT=0;   // set while a slide is shown in its finished state (going back / edit skip): no automatic moving on
+function done(){state.done[state.i]=1;const s=GAME.slides[state.i],i=state.i,c=cur,au=s.auto&&!REVISIT;
+  setNav({next:!au});   // a slide that moves on by itself doesn't flash the Next button first
+  if(au){const w=+s.auto||1;soon(w+.5);setTimeout(()=>{if(state.i!==i||cur!==c)return;if(state.paused){soonT=0;setNav({next:true})}else go(i+1)},w*1000)}}   // paused at that moment: Next waits for the child
+/* the sticker board: hud(n) shows it with the first n stickers in place; earn(k,from) flies sticker k from the sign into its slot */
+function hud(n){const H=$('#hud');if(n==null||n<0){H.classList.add('off');return}H.classList.remove('off');
+  const sl=H.querySelectorAll('.slot'),nw=H.querySelectorAll('.now');sl.forEach((x,k)=>x.classList.toggle('got',k<n));nw.forEach((x,k)=>x.classList.toggle('on',k===n-1))}
+const HUD={trigger:0,practical:1,action:2,tapAction:2};
+function drop(k,box,done){const H=$('#hud'),slot=H.querySelectorAll('.slot')[k],to=box&&box.querySelector('.fsi');
+  if(!slot||!to||H.classList.contains('off')||document.querySelector('.calm')){slot&&slot.classList.remove('got');done();return}
+  const c=e=>{const r=e.getBoundingClientRect(),q=stage.getBoundingClientRect();return [(r.left+r.width/2-q.left)/SCALE,(r.top+r.height/2-q.top)/SCALE]};
+  const ti=to.querySelector('img')||to,[ax,ay]=c(slot),[bx,by]=c(ti),k1=ti.getBoundingClientRect().width/SCALE/120,st=document.createElement('div');st.className='sticker dn';st.innerHTML=`<img src="${slot.querySelector('img').src}" alt="">`;stage.appendChild(st);
+  slot.classList.remove('got');const nw=H.querySelectorAll('.now');nw.forEach(x=>x.classList.remove('on'));
+  const p=(x,y,s)=>`translate(${x-60}px,${y-60}px) scale(${s})`,cx=ax+(bx-ax)*.15,cy=by,fr=[],N=28;
+  for(let i=0;i<=N;i++){const t=i/N,e=t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2,u=1-e,g=Math.min(1,t/.45),gs=1-Math.pow(1-g,3);
+    fr.push({transform:p(u*u*ax+2*u*e*cx+e*e*bx,u*u*ay+2*u*e*cy+e*e*by,.48+(k1-.48)*gs),offset:t})}
+  const a=st.animate(fr,{duration:1500,easing:'linear',fill:'both'});
+  const fin=()=>{box.style.transition='none';to.style.transition='none';to.style.opacity='1';done();requestAnimationFrame(()=>{box.style.transition='';const f=st.animate([{opacity:1},{opacity:0}],{duration:220,fill:'forwards'});f.onfinish=()=>{st.remove();to.style.transition='';to.style.opacity=''}})};a.onfinish=fin;a.oncancel=fin}
+function earn(k,from){const H=$('#hud'),have=state.stk||0;hud(have);if(have>k)return;
+  const slot=H.querySelectorAll('.slot')[k],land=()=>{state.stk=Math.max(state.stk||0,k+1);hud(state.stk)};
+  if(!from||document.querySelector('.calm')){land();return}
+  const c=e=>{const r=e.getBoundingClientRect(),q=stage.getBoundingClientRect();return [(r.left+r.width/2-q.left)/SCALE,(r.top+r.height/2-q.top)/SCALE]};
+  H.querySelectorAll('.now').forEach((x,j)=>{x.style.transition='none';x.classList.toggle('on',j===k);void x.offsetWidth;x.style.transition=''});
+  const tx=new DOMMatrix(getComputedStyle(H).transform).m41;   // the board may still be sliding in: aim at where it will stop
+  const [ax,ay]=c(from),[bx0,by]=c(slot),bx=bx0-tx/SCALE,st=document.createElement('div');st.className='sticker';st.innerHTML=`<img src="${slot.querySelector('img').src}" alt="">`;stage.appendChild(st);
+  // straight up out of the sign, a short rest, then one smooth arc into the slot (no tilt)
+  const p=(x,y,k)=>`translate(${x-60}px,${y-60}px) scale(${k})`,sy=ay-70,cx=(ax+bx)/2,cy=Math.min(sy,by)-40,N=24;
+  const fr=[{transform:p(ax,ay,.7),opacity:0,offset:0,easing:'cubic-bezier(.25,.8,.25,1)'},{transform:p(ax,sy,1),opacity:1,offset:.22},{transform:p(ax,sy,1),opacity:1,offset:.36}];
+  // resample so the sticker moves at an eased pace: find for each eased time the point at that curve parameter
+  for(let i=1;i<=N;i++){const t=i/N,e=t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2,u=1-e;
+    fr.push({transform:p(u*u*ax+2*u*e*cx+e*e*bx,u*u*sy+2*u*e*cy+e*e*by,1-.533*e),opacity:1,offset:.36+.64*t})}
+  const a=st.animate(fr,{duration:3000,delay:900,easing:'linear',fill:'both'});
+  const end=()=>{st.remove();land();state.fly=null};a.onfinish=end;a.oncancel=end;state.fly=a}   // hidden on the emotions slide: the four cards need the whole screen
+// one celebration burst from behind the character: soft pastel pieces rise, fall slowly and are gone after ~3s (none in calm mode)
+function confetti(box,cx,cy,n=36,sp=1){if(!box||!box.isConnected||document.querySelector('.calm'))return;const C=['#FFB3AC','#FFD27A','#FF8A80','#BFE3EE','#F9C9A0','#C9E8C2'];
+  for(let i=0;i<n;i++){const d=document.createElement('i'),z=sp<1?.7:1,w=(16+Math.random()*12)*z,hh=(10+Math.random()*7)*z;d.className='cf';
+    d.style.cssText+=`width:${w}px;height:${hh}px;background:${C[i%C.length]}`;box.appendChild(d);
+    const ang=(-160+Math.random()*140)*Math.PI/180,v=(420+Math.random()*320)*sp,vx=Math.cos(ang)*v,vy=Math.sin(ang)*v,g=620,T=(2.6+Math.random()*.8)*(sp<1?.55:1),r0=Math.random()*360,spin=(Math.random()-.5)*720;
+    const fr=[];for(let k=0;k<=8;k++){const t=k/8*T,x=cx+vx*t*.75,y=cy+vy*t*.75+g*t*t/2*.6;
+      fr.push({transform:`translate(${x}px,${y}px) rotate(${r0+spin*k/8}deg) scaleY(${(.4+.6*Math.abs(Math.cos(k*1.1))).toFixed(2)})`,opacity:k<1?0:k>6?(8-k)/2:1})}
+    d.animate(fr,{duration:T*1000,easing:'linear',fill:'forwards'}).onfinish=()=>d.remove()}}
+// "well done" after each action: the thing pops a little, a few pieces jump out of it, a short happy sound
+function cheer(el,target,x,y){if(target&&!document.querySelector('.calm'))target.animate([{scale:1},{scale:1.03},{scale:1}],{duration:500,easing:'ease-out'});
+  let fx=el.querySelector(':scope>.fxl');if(!fx){fx=document.createElement('div');fx.className='abs fxl';fx.style.cssText='inset:0;pointer-events:none;z-index:26;contain:strict;overflow:hidden';el.appendChild(fx)}
+  confetti(fx,x,y,9,.4)}
+const fxSound=()=>{buzz([20,40,30]);return load(A('sfx_success')).then(()=>playNode(A('sfx_success'),gFx))};
+// soft UI sounds, made here with Web Audio (no files): short round tones with a gentle envelope; half as loud in calm mode
+function tone(notes,{vol=.06,dur=.16,type='sine',gap=.08}={}){if(ctx.state!=='running')return;const t0=ctx.currentTime+.01,v=vol*(state.motion?1:.5);
+  notes.forEach((f,i)=>{const o=ctx.createOscillator(),g=ctx.createGain(),t=t0+i*gap;o.type=type;o.frequency.value=f;
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(g);g.connect(gFx);o.start(t);o.stop(t+dur+.03)})}
+const UI={tap:()=>{tone([880],{vol:.13,dur:.09});buzz(8)},pick:()=>{tone([660,880],{vol:.16});buzz(15)},miss:()=>{tone([440,370],{vol:.15,dur:.24,gap:.12,type:'triangle'});buzz([12,60,12])},
+  ready:()=>tone([784,988,1175],{vol:.13,dur:.26,gap:.09}),arrive:()=>tone([660,990],{vol:.15,dur:.24,gap:.1})};
+// wake a group of choices once, one after the other
+const wake=(els,quiet)=>{els.forEach((c,k)=>{c.classList.remove('wake');setTimeout(()=>{c.classList.add('wake');setTimeout(()=>c.classList.remove('wake'),900)},k*110)});quiet||UI.ready()};
+function nudge(c){if(!document.querySelector('.calm'))c.animate([{translate:'0 0'},{translate:'0 -8px'},{translate:'0 0'}],{duration:420,easing:'ease-out'});
+  talkBtn.animate([{scale:1},{scale:1.15},{scale:1}],{duration:500,easing:'ease-out'});buzz(8)}
+// a light buzz under the finger where the device can (Android phones/tablets; iPhone and iPad browsers do not allow it); never in calm mode
+const IOS=/iP(hone|od)/.test(navigator.userAgent);
+let tickL=null;const iosTick=()=>{if(!tickL){tickL=document.createElement('label');tickL.setAttribute('aria-hidden','true');tickL.style.cssText='position:fixed;left:-200px;top:0;opacity:0;pointer-events:none';
+  tickL.innerHTML='<input type="checkbox" switch tabindex="-1">';document.body.appendChild(tickL)}tickL.click()};
+const buzz=p=>{try{if(!state.motion||lastPointer!=='touch')return;if(navigator.vibrate)navigator.vibrate(p);else if(IOS)iosTick()}catch(e){}};
+const PLAY='<svg viewBox="0 0 36 37" aria-hidden="true"><path d="M28 4.5q0-3-2.6-1.5l-22 13.5q-2.4 1.5 0 3L25.4 33q2.6 1.5 2.6-1.5z"/></svg>';
+const CHECK='<span class="ok" aria-hidden="true"><svg viewBox="0 0 30 30"><path d="M6 15.5l6 6L24 9"/></svg></span>';
+// pre-softened backgrounds (blur + light veil baked into the image: no live filter, no stutter)
+// the coin path: three blue clay coins are drawn on the path; above each one its icon floats with a soft glow,
+// its name on a tag right under it, and a soft shadow on the coin shows that it floats. First stop = right-most coin.
+const COIN=[[1187,527],[904,502],[645,487]];   // centre x and top of each coin, measured on the picture
+const signStop=(i,icon,label,sc=1,dy=0,gap=28)=>{const [cx,ct]=COIN[i],ih=Math.round(104*sc),th=50,tb=ct-14,tt=tb-th,it=tt-gap-ih+dy;
+  return `<i class="fsh" style="left:${cx-30}px;top:${ct+8}px;width:60px"></i>
+    <span class="fsi" style="left:${cx-ih*.6}px;top:${it}px;width:${ih*1.2}px;height:${ih}px"><img src="${I(icon)}" alt=""></span>
+    <b class="fst" style="left:${cx}px;top:${tt}px;height:${th}px"><span class="tk"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>${esc(label)}</b>`};
+// the title written on the hanging sign (icon + words, sized to fit the face)
+const signTitle=(text,icon)=>{const [x,y,w,h]=TFACE;
+  return `<div class="tt f down sgt" style="--d:.6s;${at(x,y,w,h)}"><img src="${I(icon)}" alt=""><b>${esc(text)}</b></div>`};
+// the sandy pads in each path background, measured on the full-size pictures: x, y of the pad centre + depth scale (the path goes away to the left)
+const PADS_PLAN=[[1214,548,1],[930,519,.93],[664,501,.86]],PADS_ANC=[[1176,522,1],[921,514,.93],[677,496,.86]];   // x, y of each sandy pad + depth scale (the path goes away to the left)   // the path backgrounds (plan, anchor): centre of each sandy pad, first stop on the right
+const bgS=n=>`<img class="bg" src="${I(n+'_soft')}" alt="">`;
+/* running water drawn over the background: s.water={x, y (the mouth of the tap), h (how far it falls), w, off:true (starts closed)} */
+const waterHtml=w=>{const W=w.w||13;return `<div class="water${w.off?'':' on'}" aria-hidden="true" style="${at(w.x-W/2,w.y,W,w.h)}"><i></i><b></b></div>`};
+// a slide may bring its own background: s.bg = a name (its _soft twin is used, like the built-in ones) or a full path (used as is)
+const bgOf=(s,def,soft=true)=>{const n=s.bg||def;return n.includes('/')?`<img class="bg" src="${n}" alt="">`:soft?bgS(n):`<img class="bg" src="${I(n)}" alt="">`};
+/* One size for each character on every slide: the visible body (head to shoes) is BODY px tall and the shoes stand on
+   the slide's floor line. CB = [image aspect, body top, body bottom, body centre-x] measured from each picture. */
+const CB={"ofek_stand": [0.375, 0.112, 0.93, 0.484], "ofek_pockets": [0.3782, 0.1155, 0.9318, 0.482], "ofek_arms": [0.36, 0.0476, 0.9638, 0.4696], "ofek_calm": [0.4233, 0.0367, 0.97, 0.5039], "ofek_confused": [0.4211, 0.03, 0.9822, 0.4683], "ofek_worried": [0.4111, 0.0489, 0.9733, 0.4797], "ofek_sad": [0.4311, 0.0411, 0.9756, 0.5064], "ofek_happy": [0.3822, 0.03, 0.9889, 0.5029], "ofek_jump": [0.5845, 0.0782, 0.9409, 0.5039], "ella_stand": [0.332, 0.001, 0.999, 0.5], "ella_pockets": [0.382, 0.001, 0.999, 0.5], "ella_arms": [0.332, 0.001, 1.0, 0.5], "ella_calm": [0.329, 0.001, 0.999, 0.5], "ella_confused": [0.396, 0.002, 0.998, 0.5], "ella_worried": [0.328, 0.001, 0.999, 0.5], "ella_sad": [0.352, 0.003, 0.998, 0.5], "ella_happy": [0.336, 0.002, 0.998, 0.4985], "ella_jump": [0.632, 0.002, 0.998, 0.5]};
+const BODY={ofek:505,ella:490}, POSE={jump:1.12};
+function place(n,cx,floor){const c=CB[n],pose=n.split('_')[1],H=BODY[n.split('_')[0]]*(POSE[pose]||1),h=H/(c[2]-c[1]),w=h*c[0];
+  return {x:cx-c[3]*w,y:floor-c[2]*h,w,h}}
+/* a game may bring its own character pictures: GAME.figs={ofek:{stand:'x' | {src,asp} | {src,cb:[aspect,top,bottom,centre-x]}, happy:…, cup:…}, ella:{…}}
+   (names → game img folder, full paths as is). Without cb/asp the aspect is read from the picture before the first slide. No figs = the built-in pictures. */
+const FIGSRC={};   // (a pose whose picture fails to load keeps the built-in one, or falls back to standing)
+let FIGS_OK=true;
+const FIGREADY=(()=>{const F=GAME.figs,ps=[];if(!F)return Promise.resolve();
+  for(const c in F)for(const p in F[c]){let v=F[c][p];if(!v)continue;if(typeof v==='string')v={src:v};const n=c+'_'+p,src=v.src.includes('/')?v.src:GI(v.src),had=CB[n];FIGSRC[n]=src;
+    const set=a=>{const cb=v.cb||[a,0,1,.5];CB[n]=cb;ASP[n]=cb[0]};
+    if(v.cb||v.asp)set(v.cb?v.cb[0]:v.asp);
+    else ps.push(new Promise(r=>{const im=new Image();im.onload=()=>{if(im.naturalHeight)set(im.naturalWidth/im.naturalHeight);else delete FIGSRC[n];r()};im.onerror=()=>{delete FIGSRC[n];r()};im.src=src}))}
+  if(!ps.length)return Promise.resolve();FIGS_OK=false;
+  return Promise.race([Promise.all(ps),new Promise(r=>setTimeout(r,5000))]).then(()=>{FIGS_OK=true})})();
+const FI=n=>FIGSRC[n]||I(n);                                      // the picture of a character pose
+const poseN=p=>{const n=fc()+'_'+p;return CB[n]||FIGSRC[n]?n:CH().stand};   // a pose the game has no picture for falls back to standing
+const gnd=(cx,floor,w,extra='')=>`<div class="ground f ${extra}" style="${at(cx-w/2,floor-w*.1,w,w*.17)}"></div>`;
+const figAt=(n,cx,floor,extra='')=>{const b=place(n,cx,floor);return gnd(cx,floor,230,extra==='pre'?'gpre':'')+`<img class="abs fig char f up ${extra}" src="${FI(n)}" alt="${CH().name}" style="${at(b.x,b.y,b.w,b.h)}">`};
+const fig=(n,[x,y,w,hh],extra='')=>{const fw=Math.round(ASP[n]*hh);return `<img class="abs fig char f up ${extra}" src="${FI(n)}" alt="${CH().name}" style="${at(x+(w-fw)/2,y,fw,hh)}">`};
+// titles: the template bubble, drawn in code. body = the white plate [left,top,width,height] of the original; its right end, tail and icon stay put,
+// it grows to the left with the text (std titles stop at x 500 so they never reach the sticker board). ty/th keep the original text line.
+const TB={choose:{body:[257.5,98,760,94],icon:[891,90,104,104],fs:50,ty:9,th:76,minL:30,gap:8,hug:1},plan:{body:[686.5,128,546,100.5],icon:[1120,145,92,76],fs:58.67,ty:10,th:80,minL:30},
+          std:{body:[706,54.5,547,90.5],fs:53.33,ty:8.5,th:74,minL:500},anchor:{body:[781,111,451,102.5],icon:[1110,121,97,86],fs:58.67,ty:10,th:81,minL:30}};
+// bubble outline: rounded plate (radius r) with a short pointed tail at one bottom corner ('br' title, 'bl' speech bubble)
+function bubPath(w,h,r,tail){const R=Math.min(r,h/2);
+  const top=`M${R} 0H${w-R}A${R} ${R} 0 0 1 ${w} ${R}`;
+  const right=tail==='br'?`V${h-30}L${w+4.5} ${h-5}L${w-29} ${h}`:tail==='sr'?`V${h-36}L${w+24} ${h+18}L${w-74} ${h}`:`V${h-R}A${R} ${R} 0 0 1 ${w-R} ${h}`;
+  const left=tail==='sl'?`H74L-24 ${h+18}L0 ${h-36}V${R}`:tail==='bl'?`H${R}Q${R*.55} ${h} ${R*.42} ${h-15}L-4.5 ${h-24}L0 ${h-R*.75}V${R}`:`H${R}A${R} ${R} 0 0 1 0 ${h-R}V${R}`;
+  return top+right+left+`A${R} ${R} 0 0 1 ${R} 0Z`}
+const shape=(w,h,r,tail)=>`<svg class="bshape" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" aria-hidden="true"><path d="${bubPath(w,h,r,tail)}"/></svg>`;
+function drawBub(bub){const w=bub.offsetWidth,h=bub.offsetHeight,old=bub.querySelector('.bshape');old&&old.remove();bub.insertAdjacentHTML('afterbegin',shape(w,h,+bub.dataset.r||30,bub.dataset.tail||''))}
+function title(kind,text,icon){text=per(text);const R={choose:null,plan:60,std:60,anchor:60}[kind],minL=kind==='std'?500:40;
+  const pos=R==null?'left:50%;translate:-50% 0;max-width:1100px':`right:${R}px;max-width:${1280-R-minL}px`;
+  return `<div class="tt f down" style="--d:.9s"><div class="tab hang" data-clay="1" style="${pos}"><img class="rope l" src="${I('rope_clay')}" alt=""><img class="rope r" src="${I('rope_clay')}" alt=""><span class="hf"><span class="ib"><img src="${I(icon)}" alt=""></span><b style="font-size:48px" data-fs0="48px">${esc(text)}</b></span></div></div>`}
+function fitOp(el){const t=el.querySelector('.op-title');if(!t)return;let fs=72;t.style.width='';t.style.fontSize=fs+'px';const lh=()=>fs*1.12;
+  while(fs>44&&t.scrollHeight>lh()*2+4){fs-=3;t.style.fontSize=fs+'px'}
+  const r=document.createRange();r.selectNodeContents(t);let w=0;for(const q of r.getClientRects())w=Math.max(w,q.width);if(w)t.style.width=Math.ceil(w/SCALE+2)+'px'}
+function fitTitle(el){const b=el.querySelector('.tt:not(.sgt) b');if(!b)return;const bub=b.closest('.tab')||b.parentElement,max=parseFloat(bub.style.maxWidth);
+  let fs=parseFloat(b.style.fontSize);const fit=()=>bub.offsetWidth<=max+1&&b.scrollWidth<=b.clientWidth+2;
+  for(let k=0;k<8&&!fit();k++){fs*=.94;b.style.fontSize=fs+'px'}
+  if(!fit()){b.classList.add('two');b.style.fontSize=(parseFloat(b.style.fontSize)*.9)+'px'}}
+// the icon (or the font) arrived after the sign was already drawn (slow internet): measure the title again from its full size and redraw the sign around it
+function lateTitle(el){const tab=el.querySelector('.tab.hang'),im=tab&&tab.querySelector('.ib img'),b=tab&&tab.querySelector('b');if(!b)return;const fs0=b.dataset.fs0;
+  const again=()=>{if(!tab.isConnected)return;b.classList.remove('two');b.style.fontSize=fs0;fitTitle(el);clayBoard(tab)};
+  if(im&&!im.complete)im.addEventListener('load',again,{once:true});
+  if(document.fonts&&document.fonts.status==='loading')document.fonts.ready.then(again)}
+const talkTitle=el=>show(el.querySelector('.tt'));   // the title simply appears in its place
+function fitSignTitle(el){const t=el.querySelector('.sgt');if(!t)return;const b=t.querySelector('b'),im=t.querySelector('img');let f=40;b.style.fontSize=f+'px';
+  while(b.scrollWidth+im.offsetWidth+12+28>t.clientWidth&&f>22){f-=2;b.style.fontSize=f+'px'}}
+function wob(x,y,w,h,r,b){const [r0,r1,r2,r3]=r,[b0,b1,b2,b3]=b;
+  return `M${x+r0} ${y}Q${x+w*.5} ${y-b0} ${x+w-r1} ${y+.5}Q${x+w} ${y} ${x+w-.5} ${y+r1}Q${x+w+b1} ${y+h*.5} ${x+w} ${y+h-r2}Q${x+w+.5} ${y+h} ${x+w-r2} ${y+h-.5}`+
+    `Q${x+w*.5} ${y+h+b2} ${x+r3} ${y+h}Q${x} ${y+h+.5} ${x+.5} ${y+h-r3}Q${x-b3} ${y+h*.5} ${x} ${y+r0}Q${x-.5} ${y} ${x+r0} ${y}Z`}
+function clayBoard(t){const w=t.offsetWidth,h=t.offsetHeight,old=t.querySelector('.clay');old&&old.remove();const id='c'+Math.random().toString(36).slice(2,7);
+  const bgi=t.closest('.scene')?.querySelector('img.bg'),sky=bgi?/bg_(coins|pads|hills|opening)/.test(bgi.src):!t.closest('.scene')?.querySelector('.suc-bg');
+  const suc=!bgi&&t.closest('.scene')?.querySelector('.suc-bg');const P=suc?{r:['#FFD0C9','#F9A99F','#EF8C81'],k:'#D96F64',s:'#9E3F38',h:'rgba(255,255,255,.6)',f:'drop-shadow(0 12px 14px rgba(200,80,70,.25))'}:sky?{r:['#E8D2B2','#D6B791','#C4A078'],k:'#A9845B',s:'#7A5532',h:'rgba(255,240,215,.6)'}:{r:['#C6E2F2','#9FCBE6','#7DB3D8'],k:'#5F95BD',s:'#2F5E80',h:'rgba(255,255,255,.65)',f:'drop-shadow(0 12px 14px rgba(16,60,90,.28))'};
+  const rim=wob(1,1,w-2,h-4,[24,19,26,21],[2.5,-2,3,-1.8]),thick=wob(1,4,w-2,h-4,[24,19,26,21],[2.5,-2,3,-1.8]),face=wob(13,12,w-26,h-28,[16,13,18,14],[1.8,-1.4,2.2,-1.2]);
+  t.style.filter=P.f||'';t.insertAdjacentHTML('afterbegin',`<svg class="clay" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" aria-hidden="true"><defs>
+    <linearGradient id="${id}r" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${P.r[0]}"/><stop offset=".45" stop-color="${P.r[1]}"/><stop offset="1" stop-color="${P.r[2]}"/></linearGradient>
+    <linearGradient id="${id}f" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".75" stop-color="#FBFCFD"/><stop offset="1" stop-color="#EEF3F6"/></linearGradient>
+    <filter id="${id}s" x="-10%" y="-20%" width="120%" height="150%"><feDropShadow dx="0" dy="2.5" stdDeviation="1.6" flood-color="${P.s}" flood-opacity=".5"/></filter></defs>
+    <path d="${thick}" fill="${P.k}"/><path d="${rim}" fill="url(#${id}r)"/>
+    <path d="${rim}" fill="none" stroke="${P.h}" stroke-width="1.5" transform="translate(0 1)" clip-path="none"/>
+    <path d="${face}" fill="url(#${id}f)" filter="url(#${id}s)"/></svg>`)}
+function drawShapes(el){el.querySelectorAll('.tab.hang[data-clay],.board0[data-clay]').forEach(clayBoard);fitSignTitle(el);el.querySelectorAll('.bub[data-hug]').forEach(b=>{const w=b.offsetWidth,R0=1280-parseFloat(b.style.right),R1=640+w/2,ic=b.parentElement.querySelector('img');
+    b.style.right=(1280-R1)+'px';if(ic)ic.style.left=(parseFloat(ic.style.left)+R1-R0)+'px'});
+  el.querySelectorAll('[data-tail],[data-r]').forEach(drawBub)}
+let PID=0;
+// a soft dotted path between two boxes; it draws itself (right → left) when shown
+function dots(segs){const id='p'+(++PID);return `<svg class="dots" viewBox="0 0 1280 720" aria-hidden="true">${segs.map((d,k)=>`<g class="seg" data-k="${k}">
+  <mask id="${id}m${k}" maskUnits="userSpaceOnUse" x="0" y="0" width="1280" height="720"><path d="${d}" pathLength="1" class="rv"/></mask>
+  <path d="${d}" mask="url(#${id}m${k})" class="dl"/></g>`).join('')}</svg>`}
+const showSeg=(el,k)=>{const g=el.querySelector(`.dots .seg[data-k="${k}"]`);g&&g.classList.add('in')};
+const sign=s=>`<div class="veil f" style="--d:.75s"></div><div class="sign f pop" style="--d:.8s"><img src="${I(s.img)}" alt=""><b>${esc(s.label)}</b></div>`;
+const bodySrc=(k,happy)=>fc()+'_'+(happy?'happy':(EMO_BODY[k]||'calm'));
+const bodyImg=(k,x,y,happy,cls='char',st='')=>{const n=bodySrc(k,happy),w=Math.round(ASP[n]*450);return `<img class="abs body fig ${cls}" src="${FI(n)}" alt="${CH().name}" style="${at(x+(190-w)/2,y-4,w,450)};${st}">`};
+
+/* a character that can change pose and walk (say + tapAction slides). P = {pose, x, floor, to}: x = centre of the feet, to = where 'move' walks to.
+   cues (in the narration events): 'pose:<name>', 'move', 'show:<k>' / 'hide:<k>' (the slide's items) */
+function walker(P,defPose){const X=P.x??270,FL=P.floor??702,n0=P.pose?poseN(P.pose):defPose;
+  return {X,FL,n0,html:`<div class="abs who walk" style="inset:0">${figAt(n0,X,FL)}</div>`,
+    pose(el,p){const im=el.querySelector('.walk .char');if(!im)return;const n=poseN(p),b=place(n,X,FL);im.src=FI(n);im.style.cssText+=';'+at(b.x,b.y,b.w,b.h)},
+    move(el){const w=el.querySelector('.walk');w&&(w.style.transform=`translateX(${(P.to??X)-X}px)`)}}}
+function figCue(el,W,k){if(typeof k!=='string')return;const [a,b]=k.split(':');
+  if(a==='pose')W.pose(el,b);else if(a==='move')W.move(el);
+  else if(a==='go'||a==='scrub'||a==='home'||a==='still'){const it=el.querySelector(`.sit[data-k="${b}"]`),d=it&&(W.items||[])[+b];if(!it)return;
+    if(a==='go'&&d&&d.to){const [x,y,w,h]=d.box,[tx,ty,tw,th]=per(d.to);it.style.translate=`${tx+tw/2-x-w/2}px ${ty+(th??tw)/2-y-h/2}px`;it.style.scale=tw/w;it.style.rotate=(d.toRot||0)+'deg'}
+    else if(a==='scrub')it.classList.add('scrub');else if(a==='still')it.classList.remove('scrub');else{it.classList.remove('scrub');it.style.translate=it.style.scale=it.style.rotate=''}}
+  else if(a==='show'||a==='hide'){const it=el.querySelector(`.sit[data-k="${b}"]`);if(it){if(a==='show'){it.classList.remove('out');show(it)}else it.classList.add('out')}}}
+// jump to the end state of a list of cues at once (back navigation / skip): transitions off for one frame
+/* pictures a slide shows beside the character (a friend, a book…) — say, routine, trigger, tapAction.
+   s.items=[{img (a name/path, or {ofek,ella} per character), box:[x,y,w,h], alt (text or {ofek,ella}), cue:1 (= hidden until 'show:k'), pop:false, to:[x,y,w,h]}] */
+const itemsHtml=its=>(its||[]).map((it,k)=>`<img class="abs f${it.pop===false?'':' pop'} sit" data-k="${k}" src="${I(per(it.img))}" alt="${esc(per(it.alt)||'')}" style="${at(...it.box)};--d:.7s">`).join('');
+const itemsIn=(el,its)=>(its||[]).forEach((it,k)=>{if(!it.cue)show(el.querySelector(`.sit[data-k="${k}"]`))});
+const still=its=>({items:its||[],pose(){},move(){}});   // figCue target for a slide whose character does not walk
+function settle(el,fn){el.classList.add('now');fn();void el.offsetWidth;requestAnimationFrame(()=>requestAnimationFrame(()=>el.classList.remove('now')))}
+
+// hint hand: after a quiet moment it slowly shows "take this → put it there" (static in calm mode)
+const HAND='<svg class="hand" viewBox="0 0 64 78" aria-hidden="true"><path d="M23 50V11a6 6 0 0 1 12 0v22a6 6 0 0 1 11 2v1a6 6 0 0 1 11 3v14c0 14-9 23-22 23h-3c-8 0-14-5-18-12L4 49a5.6 5.6 0 0 1 9-6.5z" fill="#fff" stroke="#156082" stroke-width="3.6" stroke-linejoin="round"/></svg>';
+function hint(el,from,to,now){const hd=el.querySelector('.hand');if(!hd)return()=>{};let tm=0,anim=null,count=0;
+  const c=e=>{const r=e.getBoundingClientRect(),s=stage.getBoundingClientRect();return [(r.left+r.width/2-s.left)/SCALE,(r.top+r.height/2-s.top)/SCALE]};
+  const stop=()=>{clearTimeout(tm);anim&&anim.cancel();hd.classList.remove('in')};
+  const go_=()=>{if(state.paused||job.voice||from.classList.contains('done')){arm();return}
+    const [ax,ay]=c(from),[bx,by]=c(to),p=(x,y)=>`translate(${x-20}px,${y-6}px)`;hd.style.transform=p(ax,ay);hd.classList.add('in');
+    if(!state.motion){tm=setTimeout(()=>{hd.classList.remove('in');arm()},3500);return}
+    anim=hd.animate([{transform:p(ax,ay)},{transform:p(ax,ay),offset:.2},{transform:p(bx,by),offset:.75},{transform:p(bx,by)}],{duration:2800,easing:'ease-in-out',iterations:2});
+    anim.onfinish=()=>{hd.classList.remove('in');arm()}};
+  const arm=()=>{clearTimeout(tm);if(++count>4)return;tm=setTimeout(go_,count===1?(now?400:6000):9000)};
+  arm();return stop}
+
+// a very fast mouse pull must not make the browser drag a picture of the slide (e.g. the background) instead of the thing the child holds
+stage.addEventListener('dragstart',e=>e.preventDefault());
+// drag & drop that also works as "choose it, then choose where" — tap, click, keyboard (Enter/Space) or a switch
+function dnd(item,zone,onDrop,onPick,onMiss){
+  let sx,sy,moved=false,active=false,cx=0,cy=0,ox=0,oy=0;
+  const centre=el=>{const r=el.getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2]};
+  // carried = above everything (.drag.carry): lift() on the first touch / pick / automatic move, lower() once it is in its place again
+  let held=0;const lift=()=>{clearTimeout(held);item.classList.add('carry');const sc=item.closest('.scene');sc&&sc.classList.add('carrying')};
+  const lower=ms=>{clearTimeout(held);held=setTimeout(()=>{if(active||item.classList.contains('picked'))return;item.classList.remove('carry');const sc=item.closest('.scene');sc&&sc.classList.remove('carrying')},ms)};
+  const pick=on=>{on?lift():lower(0);item.classList.toggle('picked',on);item.setAttribute('aria-pressed',on);zone.classList.toggle('hl',on);if(on){UI.pick();onPick&&onPick()}};
+  const finish=()=>{if(item.classList.contains('done'))return;lift();const [ax,ay]=centre(item),[bx,by]=centre(zone);cx+=(bx-ax)/SCALE;cy+=(by-ay)/SCALE;
+    pick(false);item.classList.remove('dragging','glow');zone.classList.remove('glow');item.style.transform=`translate(${cx}px,${cy}px)`;
+    item.classList.add('done');item.setAttribute('aria-disabled','true');zone.setAttribute('aria-disabled','true');lower(1100);onDrop()};   // .8s to glide in, then (picture targets) it fades into the picture
+  const inside=()=>{const [ax,ay]=centre(item),b=zone.getBoundingClientRect();return ax>b.left&&ax<b.right&&ay>b.top&&ay<b.bottom};
+  item.addEventListener('pointerdown',e=>{if(item.classList.contains('done'))return;active=true;moved=false;lift();sx=e.clientX;sy=e.clientY;ox=cx;oy=cy;try{item.setPointerCapture(e.pointerId)}catch(_){}});
+  item.addEventListener('pointermove',e=>{if(!active)return;const mx=(e.clientX-sx)/SCALE,my=(e.clientY-sy)/SCALE;
+    if(!moved&&Math.hypot(mx,my)>10){moved=true;item.classList.add('dragging');UI.pick();onPick&&onPick()}
+    if(moved){cx=ox+mx;cy=oy+my;item.style.transform=`translate(${cx}px,${cy}px)`;zone.classList.toggle('hl',inside())}});
+  const back=miss=>{item.classList.remove('dragging');cx=ox;cy=oy;item.style.transform=`translate(${cx}px,${cy}px)`;zone.classList.remove('hl');lower(900);if(miss){UI.miss();onMiss&&onMiss()}};
+  item.addEventListener('pointerup',()=>{if(!active)return;active=false;if(!moved){lower(300);return}if(inside())finish();else back(1)});
+  item.addEventListener('pointercancel',()=>{if(active){active=false;back()}});
+  item.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&!item.classList.contains('done')){e.preventDefault();e.stopPropagation();
+    if(item.classList.contains('picked'))finish();else{pick(true);zone.focus({preventScroll:true})}}});
+  zone.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&!item.classList.contains('done')){e.preventDefault();e.stopPropagation();finish()}});
+  item.addEventListener('click',e=>{if(moved){moved=false;return}if(item.classList.contains('done')||e.detail===0)return;pick(!item.classList.contains('picked'))});
+  zone.addEventListener('click',()=>{if(!item.classList.contains('done'))finish()});
+}
+
+const restart=()=>Object.assign(state,{done:{},placed:{},picks:{},emotion:null,stk:0,seenStop:0});
+
+/* ================= SLIDES ================= */
+const R={
+  opening(s){
+    const OB=s.board||[548,134,688,241];   // the hanging board (a game may make it smaller for a short title)
+    const el=h(`${bgOf(s,'bg_hills')}
+      <img class="abs" src="assets/img/logo.svg" alt="" style="${at(15,-13,115,115)}">
+      <div class="ground f" style="${at(80,684,190,32)};--d:1.6s"></div><div class="ground f" style="${at(290,682,180,30)};--d:1.6s"></div>
+      <img class="abs f" src="${I('ofek_wave')}" alt="אופק מנופף לשלום" style="${at(-61,49,430,787)};--d:1.6s">
+      <img class="abs f" src="${I('ella_wave')}" alt="אלה מנופפת לשלום" style="${at(262,220,219,479)};--d:1.6s">
+      <div class="board0 f" data-clay="1" style="${at(...OB)};--d:1.3s"><i class="rp l"></i><i class="rp r"></i></div>
+      <div class="op-grp f" style="--d:1.3s${s.board?`;left:${OB[0]+2}px;top:${OB[1]-3}px;width:${OB[2]-2}px;height:${OB[3]-3}px`:''}"><img src="${I(s.titleIcon||'house')}" alt=""${s.iconSize?` style="width:auto;height:auto;max-width:${s.iconSize}px;max-height:${s.iconSize}px"`:''}><div class="op-title">${esc(s.title)}</div></div>
+      <button class="prim op-btn f up" inert style="--d:.9s">${PLAY}מתחילים</button>`);
+    const btn=el.querySelector('.op-btn');
+    nameHover(btn,()=>hoverSound(s.hoverStart));
+    btn.onclick=()=>{if(state.unlocked){go(state.i+1);return}
+      unlock();btn.classList.add('busy');btn.setAttribute('aria-disabled','true');btn.onclick=null;
+      run(nar(s)).then(ok=>{if(ok&&cur&&cur.el===el)setTimeout(()=>go(state.i+1),350)})};
+    return {el,talk:false,start(){setNav({back:false});el.querySelectorAll('.f:not(.op-btn)').forEach(show);
+        if(state.unlocked){setTimeout(()=>show(btn),2200);run(nar(s));return}
+        btn.disabled=true;READY_ALL.then(()=>{btn.disabled=false;show(btn)});
+        // the title is read as soon as the browser lets sound play: right away where it may (e.g. the site's click carried over),
+        // otherwise on the first touch anywhere on the screen — not only on the button
+        const begin=()=>{if(state.unlocked||!el.isConnected)return;unlock();READY_ALL.then(()=>run(nar(s)))};
+        try{ctx.resume().catch(()=>{})}catch(e){}
+        setTimeout(()=>{if(ctx.state==='running')begin()},350);
+        if(!HEAR){stage.addEventListener('pointerdown',e=>{if(!e.target.closest('.op-btn'))begin()},{once:true,capture:true});return}
+        // hearTitle: any click, finger lift or key anywhere on the page starts the title. A finger going down ('pointerdown')
+        // does not count for the browser, so sound would not really open — these three do.
+        const GO=['click','pointerup','keydown'],off=()=>GO.forEach(t=>removeEventListener(t,any,true)),
+          any=e=>{if(state.unlocked||!el.isConnected)return off();if(e.target&&e.target.closest&&e.target.closest('.op-btn'))return;off();begin()};
+        GO.forEach(t=>addEventListener(t,any,true));
+        try{ctx.resume().then(()=>{if(ctx.state==='running'){off();begin()}}).catch(()=>{})}catch(e){}},focus:btn};
+  },
+  choose(s){
+    const C={ofek:{card:[335,245,261,287],img:[369,253,193,263],src:I('ofek_face'),lbl:[373,479]},ella:{card:[686,245,261,287],img:[711,258,212,271],src:I('ella_face'),lbl:[724,479]}};
+    const el=h(`${bgOf(s,'bg_hills')}${title('choose',s.title,'icon_blocks')}
+      <div class="chs locked">${['ofek','ella'].map(k=>{const c=C[k],[x,y,w,hh]=c.card;return `
+        <button class="ch ${k}" inert data-k="${k}" aria-pressed="false" aria-label="${k==='ofek'?'לשחק עם אופק':'לשחק עם אלה'}" style="${at(x,y,w,hh)}">
+          <span class="card"></span><img src="${c.src}" alt="" style="${at(c.img[0]-x,c.img[1]-y,c.img[2],c.img[3])}">
+          <span class="lbl" style="left:${c.lbl[0]-x}px;top:${c.lbl[1]-y}px">${CHARS[k].name}</span>${CHECK.replace('class="ok"',`class="ok" style="left:18px;top:16px"`)}</button>`}).join('')}</div>`);
+    const wrapC=el.querySelector('.chs'),cards=[...el.querySelectorAll('.ch')];
+    const mark=k=>cards.forEach(c=>{const on=c.dataset.k===k;c.classList.toggle('sel',on);c.classList.toggle('dim',!on);c.setAttribute('aria-pressed',on)});
+    const pick=(k,quiet)=>{if(!quiet&&RESET&&state.char&&state.char!==k)restart();state.char=k;mark(k);setNav({next:true});if(quiet)return;state.done[state.i]=1;{const c=cards.find(x=>x.dataset.k===k);cheer(el,c,parseFloat(c.style.left)+40,parseFloat(c.style.top)+40)}stopAll(1);load(A('sfx_success')).then(()=>run([{t:0,a:A('sfx_success'),fx:1}]));setTimeout(()=>$('#next').focus(),400)};
+    cards.forEach(c=>{load(CHARS[c.dataset.k].nameAudio);nameHover(c,()=>{if(!c.classList.contains('sel')&&!wrapC.classList.contains('locked'))hoverSound(CHARS[c.dataset.k].nameAudio)});c.onclick=()=>{if(wrapC.classList.contains('locked'))return nudge(c);pick(c.dataset.k)}});
+    return {el,talk:false,start(){setNav({next:!!state.char});show(el.querySelector('.tt'));const cardOf=k=>cards.find(c=>c.dataset.k===k);if(state.char)setTimeout(()=>cards.forEach(show),1300);
+        if(state.char){pick(state.char,true);if(LOCK)setNav({})}   // LOCK ("play again"): Next waits for the question, like the cards
+        const unlock=()=>{if(LOCK&&state.char&&cur&&cur.el===el)setNav({next:true});cards.forEach(show);if(wrapC.classList.contains('locked')){wrapC.classList.remove('locked');wake(cards)}};
+        // each character says hello before the child chooses: "I'm Ofek", "I'm Ella"
+        const hi=[{t:.4,cue:'ella'},{t:1.0,a:CHARS.ella.nameAudio,text:'אני אלה'},{t:2.4,cue:'ofek'},{t:3.0,a:CHARS.ofek.nameAudio,text:'אני אופק'}];
+        run(nar(s)).then(ok=>{if(!ok||state.char)return unlock();run(hi,k=>{const c=cardOf(k);show(c);wake([c],true)}).then(unlock)})},focus:cards[0],
+      // back to this slide after choosing: no narration, no entrance — only what was chosen (still changeable)
+      finish(){stopAll();state.done[state.i]=1;settle(el,()=>{show(el.querySelector('.tt'));cards.forEach(show);wrapC.classList.remove('locked');pick(state.char,true)});job.last=voices(nar(s));talkState()}};
+  },
+  plan(s){
+    // the stations stand on the three sandy pads drawn in the background (the path joins them, so no dotted line)
+    const S=[{lbl:'נלמד',x:1066,lx:1073,lw:120,icon:[1077,335,117,97],src:'icon_learn',dy:12},{lbl:'נתרגל',x:796,lx:797,lw:132,icon:[813,330,103,99],src:'icon_practice',sc:.92,dy:-16},
+             {lbl:'נצליח!',x:527,lx:523,lw:142,icon:[540,332,110,100],src:'icon_succeed'}];
+    const el=h(`${bgOf(s,'bg_pads',false)}<div class="skyblur"></div>
+      ${figAt(CH().pockets,290,702)}
+      ${title('plan',s.title,'icon_birdhouse')}
+      ${S.map((st,i)=>`<div class="abs f st" data-s="${i}" style="inset:0;--d:.2s">${signStop(i,st.src,st.lbl,st.sc,st.dy||0)}</div>`).join('')}`);
+    const st=[...el.querySelectorAll('.st')];
+    const cue=k=>{if(k==='title')talkTitle(el,place(CH().pockets,276,702),'l');else{show(st[k]);if(k)showSeg(el,k-1)}};
+    const fin=()=>{el.querySelectorAll('.f').forEach(show);showSeg(el,0);showSeg(el,1);done();lastCap(nar(s));talkState()};
+    return {el,start(){setNav({});el.querySelectorAll('img.f').forEach(show);run(nar(s),cue).then(ok=>ok&&done())},finish(){stopAll();fin()}};
+  },
+  routine(s){
+    const [zx,zy,zw,zh]=s.zone.box,[ix,iy,iw,ih]=s.item.box,FN=s.pose?poseN(s.pose):CH().stand,FX=s.figX??270,ZI=per(s.zone.img),ZD=per(s.zone.doneImg),its=s.items||[],W0=still(its);
+    // zone.img: the target is a picture (e.g. the toothbrush); after the drop the item goes into it and it turns into zone.doneImg
+    const el=h(`${bgOf(s,'bg_bedroom')}${title('std',s.title,s.icon,s.iconBox)}
+      ${figAt(FN,FX,702)}${itemsHtml(its)}
+      <button class="drag item f pop${ZI?' into':''}" inert aria-pressed="false" aria-label="${esc(s.item.label)} – לבחור ואז לבחור לאן" style="${at(ix,iy,iw,ih)}"><img src="${I(per(s.item.img))}" alt=""></button>
+      <button class="zone f${ZI?' zimg':''}" inert aria-label="${esc(per(s.zone.label)||'לשים כאן, ליד '+CH().name)}" style="${at(zx,zy,zw,zh)}">${ZI?`<img class="z0" src="${I(ZI)}" alt="">${ZD?`<img class="z1" src="${I(ZD)}" alt="">`:''}`:''}</button>${HAND}`);
+    const zone=el.querySelector('.zone'),item=el.querySelector('.item');let unhint=()=>{};
+    const filled=()=>{if(ZI){zone.classList.add('filled');item.classList.add('gone')}};
+    dnd(item,zone,()=>{unhint();filled();stopAll();cheer(el,item,zx+zw/2,zy+zh/2);buzz([20,40,30]);const ii=state.i;run(per(s.after)).then(ok=>{if(state.i!==ii)return;if(ok&&s.auto)done();else if(s.auto||LOCK)setNav({next:true})});state.done[state.i]=1;if(!s.auto&&!LOCK)setNav({next:true})},()=>unhint(),()=>{zone.classList.remove('glow');void zone.offsetWidth;zone.classList.add('glow');unhint();unhint=hint(el,item,zone,1)});
+    const shown=()=>{show(zone);show(item)};
+    const ready=()=>{shown();item.classList.add('glow');UI.ready();unhint();unhint=hint(el,item,zone)};
+    return {el,start(){setNav({});talkTitle(el,place(FN,FX,702),'l');itemsIn(el,its);run(nar(s),k=>k==='items'?shown():figCue(el,W0,k)).then(ok=>ok&&ready())},
+      finish(){stopAll();settle(el,()=>nar(s).forEach(e=>figCue(el,W0,e.cue)));el.querySelectorAll('.f').forEach(show);
+        if(state.done[state.i]){item.classList.add('done');item.setAttribute('aria-disabled','true');const [ax,ay]=[ix+iw/2,iy+ih/2],[bx,by]=[zx+zw/2,zy+zh/2];
+          item.style.transition='none';item.style.transform=`translate(${bx-ax}px,${by-ay}px)`;if(ZI){zone.style.transition='none';zone.querySelectorAll('img').forEach(x=>x.style.transition='none');filled()}setNav({next:true});
+          const v=voices(per(s.after));job.last=v.length?v:voices(nar(s))}
+        else{ready();job.last=voices(nar(s))}talkState()},
+      leave(){unhint()}};
+  },
+  trigger(s){
+    const FN=s.pose?poseN(s.pose):CH().stand,FX=s.figX??270,its=s.items||[],W0=still(its);
+    const el=h(`${bgOf(s,'bg_bathroom')}${title('std',s.title,s.icon,s.iconBox)}
+      ${figAt(FN,FX,702)}${itemsHtml(its)}${sign(s.sign)}`);
+    let signed=false,before=false;   // before: the child went back from the sign to the feeling
+    const tt=el.querySelector('.tt'),sg=q=>{signed=true;before=false;tt.classList.add('out');el.querySelectorAll('.veil,.sign').forEach(show);earn(0,q?null:el.querySelector('.sign'))};
+    const cue=k=>k==='sign'?sg():figCue(el,W0,k);
+    const parts=()=>{const l=nar(s).map((e,k)=>({e,k})).sort((a,b)=>((a.e.t||0)-(b.e.t||0))||(a.k-b.k)).map(x=>x.e),i=l.findIndex(e=>e.cue==='sign');return i<0?null:[l.slice(0,i),l.slice(i)]};
+    return {el,start(){setNav({});talkTitle(el,place(FN,FX,702),'l');itemsIn(el,its);run(nar(s),cue).then(ok=>ok&&done())},
+      finish(){this.quiet=1;stopAll();show(tt);settle(el,()=>{itemsIn(el,its);nar(s).forEach(e=>figCue(el,W0,e.cue))});sg(1);done();lastCap(nar(s));talkState()},
+      back(){const p=parts();if(!signed||!p||!p[0].length)return false;stopAll();state.fly&&state.fly.cancel();signed=false;before=true;
+        el.querySelectorAll('.veil,.sign').forEach(x=>x.classList.remove('in'));tt.classList.remove('out');show(tt);setNav({next:true});run(p[0],cue);return true},
+      next(){if(!before)return false;before=false;stopAll();setNav({});run(parts()[1],cue).then(ok=>ok&&done());return true}};
+  },
+  emotions(s){
+    const V=k=>s.emotions.find(e=>e.k===k)[fc()],OWN=!!s.title;   // OWN: a choice of its own (not the emotion) — its answer is kept apart
+    // s.multi (only together with s.title): several cards may be chosen, a second press takes a card back. The choice is then a list, in the order it was made
+    const MULTI=OWN&&!!s.multi,list=()=>(state.picks||{})[state.i]||[];let turn=0;
+    const getK=()=>OWN?(state.picks||{})[state.i]:state.emotion,setK=k=>{if(OWN)(state.picks=state.picks||{})[state.i]=k;else state.emotion=k};
+    const TT=s.title?per(s.title):fem()?'איך אני מרגישה?':'איך אני מרגיש?';   // a game may ask its own question here (e.g. "who do I tell?")
+    // s.keep (only together with s.title): the character stays on screen among the cards, with the face of the emotion that was chosen before (place the cards around s.figX)
+    const KEEP=OWN&&!!s.keep;
+    const el=h(`${bgOf(s,'bg_emotions')}${title('std',TT,s.titleIcon||'icon_emotion')}
+      ${figAt(KEEP?bodySrc(state.emotion):poseN('neutral'),s.figX??640,702,'pre')}
+      <div class="emos locked${KEEP?' keep':''}" role="group" aria-label="${esc(TT)}${MULTI?', אפשר לבחור כמה':''}">${s.emotions.map(e=>{const v=e[fc()];return `<button class="emo" inert data-k="${e.k}" aria-pressed="false" aria-label="${esc(v.label)}" style="left:${e.card[0]}px;top:${e.card[1]}px">
+        <img src="${I(v.src)}" alt="" style="${at(...v.img)}"><b style="${v.label.length>5?'font-size:40px':''}">${esc(v.label)}</b>${CHECK}</button>`}).join('')}</div>`);
+    const wrapE=el.querySelector('.emos'),cards=[...el.querySelectorAll('.emo')],byK=k=>cards.find(c=>c.dataset.k===k),pre=el.querySelector('.pre');
+    const mark=k=>cards.forEach(c=>{const on=c.dataset.k===k;c.classList.toggle('sel',on);c.classList.toggle('dim',!on);c.setAttribute('aria-pressed',on)});
+    // every choice (the emotion, a question of its own, several cards): from the press until its answer has been said, no card (this one or another) can be pressed. answering = the job that is saying it, so leaving the slide releases it
+    let answering=-1;const busyAnswer=()=>answering===job.id,rest=on=>cards.forEach(c=>on?c.setAttribute('aria-disabled','true'):c.removeAttribute('aria-disabled'));
+    const pick=k=>{setK(k);mark(k);{const c=byK(k);cheer(el,c,parseFloat(c.style.left)+40,parseFloat(c.style.top)+40)}stopAll();soon(12);const my=answering=job.id;rest(true);
+      Promise.all([load(A('sfx_success')),load(V(k).answer.a)]).then(()=>{if(my!==job.id)return;
+        run([{t:0,a:A('sfx_success'),fx:1},V(k).answer]).then(ok=>{if(answering===my){answering=-1;rest(false)}if(ok){done();$('#next').focus({preventScroll:true})}})})};
+    const markAll=()=>cards.forEach(c=>{const on=list().includes(c.dataset.k);c.classList.toggle('sel',on);c.setAttribute('aria-pressed',on)});   // the others stay bright: they can still be chosen
+    const toggle=k=>{const l=list(),off=l.includes(k),my=++turn,c=byK(k);setK(off?l.filter(x=>x!==k):[...l,k]);markAll();stopAll();
+      if(off){const r=list();if(r.length){done();job.last=[{...V(r[r.length-1]).answer,t:0}]}else{delete state.done[state.i];setNav({next:false});job.last=voices(nar(s))}talkState();return}   // taken back: no narration
+      cheer(el,c,parseFloat(c.style.left)+40,parseFloat(c.style.top)+40);
+      soon(12);const said=answering=job.id;rest(true);Promise.all([load(A('sfx_success')),load(V(k).answer.a)]).then(()=>{if(my!==turn||cur.el!==el||said!==job.id)return;   // left the slide meanwhile
+        run([{t:0,a:A('sfx_success'),fx:1},V(k).answer]).then(ok=>{if(answering===said){answering=-1;rest(false)}if(!ok)return;const first=$('#next').hidden;done();if(first)$('#next').focus({preventScroll:true})})})};
+    cards.forEach(c=>{nameHover(c,()=>{if(!c.classList.contains('sel')&&!wrapE.classList.contains('locked')&&!busyAnswer())hoverSound(V(c.dataset.k).name)});c.onclick=()=>{if(wrapE.classList.contains('locked')||busyAnswer())return nudge(c);(MULTI?toggle:pick)(c.dataset.k)}});
+    cards.forEach(c=>load(V(c.dataset.k).name));
+    const gp=el.querySelector('.gpre'),open=quiet=>{if(KEEP){show(pre);show(gp)}else{pre.remove();gp&&gp.remove()}cards.forEach(show);const was=wrapE.classList.contains('locked');wrapE.classList.remove('locked');if(was&&!quiet)wake(cards)};
+    const ttl=el.querySelector('.tt');
+    return {el,start(){setNav({});show(pre);show(gp);show(ttl);
+        run(nar(s),k=>{if(k===s.emotions[0].k){if(!KEEP){pre.classList.add('out');gp&&gp.classList.add('out')}ttl.classList.add('out')}const c=byK(k);c&&show(c)}).then(ok=>{if(ok){open();focusQuiet(cards[0])}})},
+      finish(){stopAll();open(1);const k0=MULTI?list().at(-1):getK();if(k0){MULTI?markAll():mark(k0);done();lastCap([{...V(k0).answer,t:0}])}else job.last=voices(nar(s));talkState()}};
+  },
+  practical(s){
+    const PX=s.figX??995,its=s.items||[],W0=still(its),el=h(`${bgOf(s,'bg_bathroom')}${title('std',s.title,s.icon,s.iconBox)}
+      <div class="abs f up who" style="inset:0;--d:.9s">${gnd(PX,702,230)}${(b=>`<img class="abs body fig char" src="${FI(bodySrc(state.emotion))}" alt="${CH().name}" style="${at(b.x,b.y,b.w,b.h)}">`)(place(bodySrc(state.emotion),PX,702))}</div>${itemsHtml(its)}${sign(s.sign)}`);
+    const tt=el.querySelector('.tt'),sg=q=>{tt.classList.add('out');el.querySelectorAll('.veil,.sign').forEach(show);earn(1,q?null:el.querySelector('.sign'))};
+    // 'unsign' takes the sign away again (the sticker stays on the board); 'show:k' brings a picture from s.items
+    const cue=k=>{if(k==='sign')sg();else if(k==='unsign'){state.fly&&state.fly.finish();el.querySelectorAll('.veil,.sign').forEach(x=>x.classList.remove('in'))}else figCue(el,W0,k)};
+    return {el,start(){setNav({});show(el.querySelector('.who'));talkTitle(el,place(bodySrc(state.emotion),PX,702),'r');itemsIn(el,its);run(nar(s),cue).then(ok=>ok&&done())},
+      finish(){stopAll();show(tt);show(el.querySelector('.who'));nar(s).some(e=>e.cue==='sign')&&sg(1);   // a slide that never shows the sign keeps its title
+        settle(el,()=>{itemsIn(el,its);nar(s).forEach(e=>e.cue!=='sign'&&!String(e.cue).startsWith('hide:')&&cue(e.cue))});done();lastCap(nar(s));talkState()}};
+  },
+  action(s){
+    const [zx,zy,zw,zh]=s.zone.box,n=CH().name,KB=place(bodySrc(state.emotion),995,702),HB=place(bodySrc(null,true),995,702);
+    const el=h(`${bgOf(s,'bg_bathroom')}${title('std',s.title,s.icon,s.iconBox)}
+      <button class="drag kid f up" inert aria-pressed="false" style="${at(KB.x,KB.y,KB.w,KB.h)};--d:.9s" aria-label="${fem()?'לבחור את אלה ואז לבחור לאן ללכת':'לבחור את '+n+' ואז לבחור לאן ללכת'}">
+        <div class="ground" style="${at(995-115-KB.x,702-23-KB.y,230,39)}"></div><img class="abs body fig char" src="${FI(bodySrc(state.emotion))}" alt="${CH().name}" style="${at(0,0,KB.w,KB.h)};transition:opacity .8s"><img class="abs body fig happy" src="${FI(bodySrc(null,true))}" alt="${CH().name}" style="${at(HB.x-KB.x,HB.y-KB.y,HB.w,HB.h)};opacity:0;transition:opacity .8s"></button>
+      <button class="zone" inert aria-label="${esc(s.zone.label)}" style="${at(zx,zy,zw,zh)}"><span>${esc(s.zone.label)}</span></button>
+      ${sign(s.sign)}${HAND}`);
+    const tt=el.querySelector('.tt'),zone=el.querySelector('.zone'),kid=el.querySelector('.drag');let unhint=()=>{};
+    const happy=()=>{const [a,b]=kid.querySelectorAll('img');b.style.opacity=1;a.style.opacity=0;a.classList.remove('char');b.classList.add('char')};
+    const sg=q=>{tt.classList.add('out');el.querySelectorAll('.veil,.sign').forEach(show);earn(2,q?null:el.querySelector('.sign'))};
+    const layer=()=>{run(per(s.layer),k=>k==='sign'&&sg()).then(ok=>ok&&done())};
+    dnd(kid,zone,()=>{unhint();stopAll();state.placed[state.i]=1;zone.style.opacity=0;cheer(el,null,zx+zw/2,zy+zh/2);buzz([20,40,30]);run(per(s.afterDrop),k=>k==='happy'&&happy()).then(ok=>ok&&layer())},()=>unhint(),()=>{zone.classList.remove('glow');void zone.offsetWidth;zone.classList.add('glow');unhint();unhint=hint(el,kid,zone,1)});
+    const ready=()=>{show(kid);show(zone);zone.classList.add('glow');UI.ready();unhint();unhint=hint(el,kid,zone)};
+    return {el,start(){setNav({});show(kid);if(!LOCK)kid.setAttribute('inert','');talkTitle(el,KB,'r');run(nar(s)).then(ok=>ok&&ready())},
+      finish(){stopAll();show(tt);
+        if(state.placed[state.i]){show(kid);kid.classList.add('done');kid.setAttribute('aria-disabled','true');kid.style.transition='none';
+          kid.style.transform=`translate(${zx+zw/2-(KB.x+KB.w/2)}px,${zy+zh/2-(KB.y+KB.h/2)}px)`;zone.style.opacity=0;happy();sg(1);done();job.last=voices(per(s.layer))}
+        else{ready();job.last=voices(nar(s))}talkState()},
+      leave(){unhint()}};
+  },
+  /* say: a moment of the story with no task — background, title, the character in a pose, still pictures (items), narration; then forward.
+     s = {bg, title, icon, fig:{pose,x,floor,to}, items:[{img, box:[x,y,w,h], alt, cue:1 (= hidden until 'show:k')}], N} */
+  say(s){
+    const W=walker(s.fig||{},CH().stand),its=s.items||[];W.items=its;
+    const el=h(`${bgOf(s,'bg_bathroom')}${s.title?title('std',s.title,s.icon,s.iconBox):''}${W.html}
+      ${itemsHtml(its)}`);
+    const cue=k=>figCue(el,W,k),items0=()=>itemsIn(el,its);
+    return {el,start(){setNav({});s.title&&talkTitle(el);items0();run(nar(s),cue).then(ok=>ok&&done())},
+      // coming back: the things that were put away during the story stay on screen, and so does the last caption
+      finish(){stopAll();s.title&&show(el.querySelector('.tt'));settle(el,()=>{items0();nar(s).forEach(e=>String(e.cue).startsWith('hide:')||cue(e.cue))});done();lastCap(nar(s));talkState()}};
+  },
+  /* tapAction: the child presses one big thing in the picture (the tap) → a sound, a cup fills from the bottom up → the story goes on → the sign layer.
+     s = {bg,title,icon, fig:{pose,x,floor,to}, tap:{box:[x,y,w,h] (centre of the picture's tap), label, veil:false (no white veil over the picture; default: veil), times:N (N presses, default 1) + each:[cues] (what every press but the last does)},
+          cup:{img, full, box:[x,y,w,h], to:[x,y] (where it goes in the hand), fill:2.5, empty:1.5, reveal:'up' (water rises from the bottom, default) | 'fade'}, sign,
+          N (the request; then the tap wakes up), afterTap (cues: 'fill','give','empty','out','back','film','untitle', + pose/move), layer (cues 'sign', 'unsign'),
+          film:{html, dur, render(root,t,calm)} (or {ofek,ella}): a short film the game draws itself; cue 'film' starts it, cue 'bg:…' ends it under the white.
+            render is a function of the time alone (t = seconds on the audio clock), so pausing the game pauses the film} */
+  tapAction(s){
+    const W=walker({x:995,...s.fig},bodySrc(state.emotion)),its=s.items||[],C=s.cup,[cx,cy,cw,ch]=C.box,[gx,gy]=C.to||[W.X-150,cy],[tx,ty,tw,th]=s.tap.box;
+    W.items=its;
+    const M=C.sip&&per(C.sip),FM=s.film&&per(s.film);
+    const el=h(`<div class="world">${bgOf(s,'bg_bathroom')}${W.html}${itemsHtml(its)}
+      <div class="tcup f${C.reveal==='fade'?' fade':''}" style="${at(cx,cy,cw,ch)};--d:.7s"><img src="${I(per(C.img))}" alt=""><img class="full" src="${I(per(C.full))}" alt=""></div>
+      <button class="tap${s.tap.veil===false?' noveil':''}" inert aria-label="${esc(per(s.tap.label))}" style="left:${tx+tw/2}px;top:${ty+th/2}px;--w:${tw}px;--h:${th}px"><span></span></button>
+      ${M?`<div class="rinse" aria-hidden="true" style="left:${M[0]+cw/2}px;top:${M[1]+ch*.35}px">${[[-42,-6,17],[-24,18,12],[24,14,15],[38,-12,11],[-2,32,10]].map(([x,y,d],k)=>`<i style="left:${x}px;top:${y}px;width:${d}px;height:${d}px;animation-delay:${k*.17}s"></i>`).join('')}</div>`:''}</div>${FM?`<div class="film" aria-hidden="true">${FM.html}</div>`:''}
+      ${title('std',s.title,s.icon,s.iconBox)}${sign(s.sign)}<div class="wipe"></div>${HAND}`);
+    const tt=el.querySelector('.tt'),cup=el.querySelector('.tcup'),tap=el.querySelector('.tap'),wipe=el.querySelector('.wipe');let unhint=()=>{};
+    const sg=q=>{tt.classList.add('out');el.querySelectorAll('.veil,.sign').forEach(show);earn(2,q?null:el.querySelector('.sign'))};
+    // s.zoom={x,y,s}: 'zoom' brings that point of the picture to the middle, s times bigger (never past its edges); 'unzoom' goes back
+    const Z=s.zoom,wl=el.querySelector('.world'),zoom=on=>{if(!Z)return;const k=Z.s||1.8,cl=(v,m)=>Math.min(0,Math.max(m,v));
+      wl.style.transform=on?`translate(${cl(640-Z.x*k,1280-1280*k)}px,${cl(420-Z.y*k,720-720*k)}px) scale(${k})`:'';tt.classList.toggle('bye',on);
+      if(!state.motion&&!el.classList.contains('now'))wl.animate([{opacity:.35},{opacity:1}],{duration:600})};
+    const water=on=>{const w=el.querySelector('.water');if(w){w.classList.toggle('on',on);w.classList.toggle('over',!on)}};
+    // the film: drawn on every screen frame from the audio clock. A picture that did not load = no film, the story simply goes on
+    const fm=el.querySelector('.film'),film=on=>{if(!fm)return;
+      if(!on){if(!fm.classList.contains('in'))return;fm.classList.remove('in');return}
+      if([...fm.querySelectorAll('img')].some(i=>!i.naturalWidth)){zoom(false);return}
+      const t0=now(),draw=()=>{if(!el.isConnected||!fm.classList.contains('in'))return;FM.render(fm,Math.min(FM.dur,now()-t0),!state.motion);requestAnimationFrame(draw)};
+      fm.classList.add('in');draw()};
+    // the backgrounds of 'bg:…' are fetched with the slide; on a slow connection the white stays (up to 4 s more) until the new one is ready
+    const BGI=[...(per(s.afterTap)||[]),...(per(s.layer)||[])].filter(e=>String(e.cue).startsWith('bg:')).map(e=>{const i=new Image();i.src=I(e.cue.slice(3));return i});
+    const cue=(k,q)=>{if(k==='zoom'||k==='unzoom')zoom(k==='zoom');
+      else if(k==='film'){q||film(true)}
+      else if(k==='untitle')tt.classList.add('out');
+      else if(k==='water'||k==='dry')water(k==='water');
+      else if(k==='sip'){if(M)cup.style.transform=`translate(${M[0]-cx}px,${M[1]-cy}px) rotate(${C.tilt??28}deg)`}
+      else if(k==='rinse'){const r=el.querySelector('.rinse');r&&r.classList.add('in')}
+      else if(k==='swallow'){const r=el.querySelector('.rinse');r&&r.classList.remove('in');cup.style.transform=`translate(${gx-cx}px,${gy-cy}px)`}
+      else if(k==='fill'){cup.style.setProperty('--fill',(C.fill??2.5)+'s');cup.classList.add('filled')}
+      else if(k==='give')cup.style.transform=`translate(${gx-cx}px,${gy-cy}px)`;
+      else if(k==='empty'){cup.style.setProperty('--fill',(C.empty??1.5)+'s');cup.classList.remove('filled')}
+      else if(k==='out')wipe.classList.add('in');
+      else if(k==='back'){const off=()=>wipe.classList.remove('in'),b=el.querySelector('img.bg');cup.classList.add('gone');
+        if(q||!BGI.length)off();else Promise.race([b.decode?b.decode().catch(()=>{}):0,new Promise(r=>setTimeout(r,4000))]).then(off)}
+      else if(typeof k==='string'&&k.startsWith('bg:')){if(FM){film(false);wl.style.transition='none';zoom(false);void wl.offsetWidth;wl.style.transition=''}   // under the white: back to the whole picture at once
+        const b=el.querySelector('img.bg');if(b)b.src=I(k.slice(3));tap.style.visibility='hidden';cup.classList.add('gone')}
+      else if(k==='unsign'){state.fly&&state.fly.finish();el.querySelectorAll('.veil,.sign').forEach(x=>x.classList.remove('in'))}   // the sign goes, its sticker stays on the board
+      else if(k==='sign')sg(q);else figCue(el,W,k)};
+    const layer=()=>run(per(s.layer),k=>cue(k)).then(ok=>ok&&done());
+    const ready=()=>{zoom(true);show(tap);tap.classList.add('ready');UI.ready();tap.focus({preventScroll:true});unhint();unhint=hint(el,tap,tap)};
+    const used=()=>{tap.classList.remove('ready');tap.classList.add('used');tap.setAttribute('aria-disabled','true')};
+    // tap.times:N (default 1) = N presses on the same thing; every press before the last runs the cues of tap.each (an event, a short film...) and the tap wakes up again; the last press goes on as always (afterTap, layer)
+    const T=Math.max(1,Math.floor(+s.tap.times)||1);let n=0,busy=false;
+    tap.onclick=()=>{if(tap.classList.contains('used')||busy)return;unhint();n++;
+      if(n<T){busy=true;tap.classList.remove('ready');stopAll();buzz([20,40]);
+        run(per(s.tap.each)||[],k=>cue(k)).then(ok=>{busy=false;if(ok&&el.isConnected){tap.classList.add('ready');UI.ready();tap.focus({preventScroll:true});unhint=hint(el,tap,tap)}});return}
+      used();stopAll();state.placed[state.i]=1;buzz([20,40,30]);
+      run(per(s.afterTap),k=>cue(k)).then(ok=>ok&&layer())};
+    return {el,start(){setNav({});show(cup);itemsIn(el,its);talkTitle(el);run(nar(s),k=>cue(k)).then(ok=>ok&&ready())},
+      finish(){stopAll();unhint();show(tt);show(cup);settle(el,()=>{itemsIn(el,its);nar(s).forEach(e=>e.cue!==undefined&&cue(e.cue,1))});
+        if(state.placed[state.i]){show(tap);used();settle(el,()=>[...per(s.afterTap),...per(s.layer)].forEach(e=>e.cue!==undefined&&cue(e.cue,1)));done();lastCap(per(s.layer))}
+        else{ready();job.last=voices(nar(s))}talkState()},
+      leave(){unhint()}};
+  },
+  success(s){
+    const el=h(`<div class="bg suc-bg"></div>
+      <div class="abs f" style="inset:0;--d:1.4s"><div class="halo"></div><div class="rays"></div></div><div class="abs cfx" style="inset:0"></div>
+      <div class="abs f" style="inset:0;--d:1.2s"><img class="s-medal" src="${I('medal')}" alt="" style="${at(822,246,152,215)}"><svg class="ribbon" viewBox="0 0 640 200" style="${at(578,128,640,200)}" role="img" aria-label="הצלחנו!"><defs>
+          <linearGradient id="rbF" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFA79E"/><stop offset=".55" stop-color="#F7867B"/><stop offset="1" stop-color="#E8695D"/></linearGradient>
+          <linearGradient id="rbT" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E87368"/><stop offset="1" stop-color="#CF5549"/></linearGradient>
+          <filter id="rbS" x="-10%" y="-20%" width="120%" height="150%"><feDropShadow dx="0" dy="8" stdDeviation="8" flood-color="#B8483D" flood-opacity=".28"/></filter></defs>
+          <g filter="url(#rbS)">
+          <path d="M96 78 H4 L36 128 L4 178 H112 Z" fill="url(#rbT)"/><path d="M544 78 H636 L604 128 L636 178 H528 Z" fill="url(#rbT)"/>
+          <path d="M70 152 L112 178 L112 150 Z" fill="#A9433A"/><path d="M570 152 L528 178 L528 150 Z" fill="#A9433A"/>
+          <path d="M70 46 Q320 14 570 46 L570 152 Q320 120 70 152 Z" fill="url(#rbF)"/>
+          <path d="M78 58 Q320 27 562 58" fill="none" stroke="rgba(255,255,255,.45)" stroke-width="3" stroke-linecap="round"/>
+          <path d="M78 140 Q320 109 562 140" fill="none" stroke="rgba(150,40,30,.18)" stroke-width="2"/></g><path id="rbP" d="M70 99 Q320 67 570 99" fill="none"/><text class="rb-t" dominant-baseline="central" dy="2"><textPath href="#rbP" startOffset="50%" text-anchor="middle">הצלחנו!</textPath></text></svg>
+        </div>
+      <img class="abs f" src="${I('podium')}" alt="" style="${at(383-165,612,330,92)};--d:1s">
+      <div class="abs f" style="${(b=>at(b.x,b.y,b.w,b.h))(place(CH().jump,383,646))};--d:1.2s"><div class="float" style="width:100%;height:100%"><img class="fig char" src="${FI(CH().jump)}" alt="${CH().name} ${fem()?'קופצת':'קופץ'} משמחה" style="width:100%;height:100%;object-fit:contain"></div></div>`);
+    return {el,start(){setNav({});el.querySelectorAll('.f').forEach(show);setTimeout(()=>confetti(el.querySelector('.cfx'),383,330),1300);run(nar(s)).then(ok=>ok&&done())},
+      finish(){stopAll();el.querySelectorAll('.f').forEach(show);done();lastCap(nar(s));talkState()}};
+  },
+  anchor(s){
+    const B=[{lbl:'עצרנו',sc:1.1,sq:[1067,294],icon:[1086,302,98,116],src:'a_stop',lb:[1060,438,146,58]},
+             {lbl:'הקשבנו',sc:1.1,sq:[797,294],icon:[804,309,116,108],src:'a_listen',lb:[767,438,189,58]},
+             {lbl:'פעלנו',sc:1.1,sq:[528,294],icon:[533,310,124,108],src:'a_act',lb:[524,438,142,58]}];
+    const el=h(`${bgOf(s,'bg_pads',false)}
+      ${figAt(CH().arms,290,702,'side')}
+      ${title('anchor',s.title,'icon_path')}
+      ${B.map((b,i)=>`<div class="abs f bx" style="inset:0;--d:.2s">${signStop(i,b.src,b.lbl,b.sc,0,46)}</div>`).join('')}
+      <button class="prim o-btn again mapagain f up" inert style="--d:1s" aria-label="לשחק שוב"><svg class="rep" viewBox="3.4 1.4 17.2 20.4" aria-hidden="true"><path d="M12 5V2.2c0-.45-.54-.67-.85-.35L7.2 5.8a.5.5 0 0 0 0 .7l3.95 3.95c.31.32.85.1.85-.35V7.3a5.7 5.7 0 1 1-5.7 5.7 1.15 1.15 0 0 0-2.3 0A8 8 0 1 0 12 5z"/></svg>לשחק שוב</button>
+      <button class="prim fin mapfin f up" inert style="--d:1s" aria-label="סיימנו">${PLAY}סיימנו</button>`);
+    const bx=[...el.querySelectorAll('.bx')],fin=el.querySelector('.fin'),again=el.querySelector('.mapagain');
+    fin.onclick=()=>go(state.i+1);
+    again.onclick=()=>{restart();lastGo=-1e9;go(0)};
+    let left=3;const out=()=>{if(--left<=0)setTimeout(()=>hud(-1),700)};
+    const cue=k=>{if(k==='pink')el.querySelectorAll('.bx').forEach(q=>q.classList.add('pink'));else{const i=+k[1];drop(i,bx[i],()=>{show(bx[i]);out()});if(i)showSeg(el,i-1)}};
+    const end=()=>{state.done[state.i]=1;show(fin);show(again)};
+    return {el,start(){setNav({back:false});hud(3);el.querySelectorAll('img.f').forEach(show);talkTitle(el,place(CH().arms,215,702),'l');
+        run(nar(s),cue).then(ok=>{if(ok){end();fin.focus({preventScroll:true})}})},
+      finish(){stopAll();document.querySelectorAll('.sticker.dn').forEach(x=>x.remove());hud(-1);el.querySelectorAll('.f').forEach(show);el.querySelectorAll('.bx').forEach(q=>q.classList.add('pink'));end();job.last=voices(nar(s));talkState()}};
+  },
+  end(s){
+    const FL=[[60,40,104,'p',.5],[1112,46,112,'b',.65],[408,560,78,'b',.85],[800,560,78,'p',1],[14,388,66,'b',1.15],[1196,400,66,'p',1.3]];
+    const el=h(`<div class="bg outro"></div><div class="o-glow"></div>
+      ${FL.map(([x,y,w,c,d])=>`<img class="o-fl" src="${I(c==='b'?'flower_blue2':'flower_pink2')}" alt="" style="${at(x,y,w,w)};--dl:${d}s">`).join('')}
+      <img class="o-kid" src="${I('ofek_wave')}" alt="אופק מנופף לשלום" style="${at(70,100,360,660)};--dl:0s">
+      <img class="o-kid" src="${I('ella_wave')}" alt="אלה מנופפת לשלום" style="${at(927,224,195,427)};--dl:.25s">
+      <img class="o-logo" src="assets/img/logo.svg" alt="ABLE" style="${at(430,120,420,420)}">
+      `);
+    // after the clip the game asks the site to close its window (the site listens for this message)
+    return {el,talk:false,start(){setNav({back:false});musicOff();load(A('end_music')).then(()=>run([{t:0,a:A('end_music'),fx:1}]));
+        setTimeout(()=>{if(cur&&cur.el===el&&!EDIT)try{parent!==window&&parent.postMessage({type:'able:game-ended'},'*')}catch(e){}},6000)}};
+  }
+};
+
+/* ================= flow ================= */
+let cur=null,lastGo=-1e9;
+/* LOCK: HOLD = the slide whose instruction is being spoken. Everything in the slide stays on screen and can be reached (aria-disabled), but a press, a drag
+   or Enter only nudges it. Back, "hear again", pause and the settings are outside #scenes and keep working. It ends when the slide's narration has
+   ended (a clip that is missing or broken counts as ended; paused = the narration and the lock wait together). Returning to a finished slide: no lock. */
+let HOLD=null,holdT=0;
+function hold(sl){HOLD=sl;holdT=0;sl.el.classList.add('held');holdMark()}
+function holdMark(){HOLD.el.querySelectorAll('button:not([inert]):not([data-held]):not([aria-disabled=true])').forEach(b=>{b.dataset.held=1;b.setAttribute('aria-disabled','true')})}
+function unhold(){const e=HOLD&&HOLD.el;HOLD=null;if(!e)return;e.classList.remove('held');e.querySelectorAll('[data-held]').forEach(b=>{delete b.dataset.held;if(!b.classList.contains('done'))b.removeAttribute('aria-disabled')})}
+if(LOCK){setInterval(()=>{if(!HOLD)return;if(HOLD!==cur||!busy()){unhold();return}holdMark();
+    if(state.paused||ctx.state==='running')holdT=0;else if((holdT+=50)>8000)unhold()},50);   // sound never started (blocked by the browser): do not lock for ever
+  const stop=e=>{const b=HOLD&&e.target.closest&&e.target.closest('.scene.held button');if(!b||(e.type==='keydown'&&e.key!=='Enter'&&e.key!==' '))return;
+    e.preventDefault();e.stopImmediatePropagation();if(e.type!=='click'||e.detail===0)b.classList.contains('in')&&nudge(b)};
+  ['pointerdown','click','keydown'].forEach(t=>scenes.addEventListener(t,stop,true))}
+function slideAudio(i){const s=GAME.slides[i];if(!s)return [];const o=[],c=fc();
+  // only the playing character's version of every {ofek,ella} pair; mp3 and wav, also in sub-folders
+  const pk=v=>Array.isArray(v)?v.map(pk):v&&typeof v==='object'?('ofek' in v&&'ella' in v?pk(v[c]):Object.fromEntries(Object.entries(v).map(([k,x])=>[k,pk(x)]))):v;
+  JSON.stringify(pk(s)).replace(/[^"]*assets\/audio\/[\w\/-]+\.(?:mp3|wav)/g,m=>{o.push(m);return m});
+  return [...new Set(o)].filter(a=>!(s.N&&((c==='ofek'&&a.includes('/e_'))||(c==='ella'&&/_ofek\.(mp3|wav)$/.test(a)))))}
+function preload(i){slideAudio(i).forEach(load);const s=GAME.slides[i];if(!s)return}
+function decodeImgs(el){return Promise.race([Promise.all([...el.querySelectorAll('img')].map(im=>im.decode?im.decode().catch(()=>{}):Promise.resolve())),new Promise(r=>setTimeout(r,1500))])}
+function go(i){
+  if(!FIGS_OK){FIGREADY.then(()=>go(i));return}   // the game's own character pictures are still being measured
+  if(i<0||i>=GAME.slides.length)return;const t=performance.now();if(t-lastGo<650)return;lastGo=t;   // no double-tap skipping
+  unhold();stopAll();setCap('','');cur&&cur.leave&&cur.leave();job.last=null;state.fly&&state.fly.cancel();
+  const s=GAME.slides[i],next=R[s.type](s),old=cur;state.i=i;cur=next;if(wrap.classList.contains('phone'))fit();
+  // a Back button that is already on screen stays as it is: never hidden and brought back (Snir, 2026-12-17). It goes only where there is nowhere to go back to
+  setNav({back:!$('#back').hidden&&!['opening','anchor','end'].includes(s.type),next:false});if(next.talk===false)talkBtn.hidden=true;   // the hear-again button, like Back, stays on screen while the next slide loads (Snir, 2026-12-17)
+  if(s.water){const bg=next.el.querySelector('img.bg');bg&&bg.insertAdjacentHTML('afterend',waterHtml(s.water))}
+  next.el.setAttribute('aria-hidden','false');scenes.appendChild(next.el);liftCards(next.el);preload(i);preload(i+1);
+  Promise.all([decodeImgs(next.el),document.fonts?Promise.race([document.fonts.ready,new Promise(r=>setTimeout(r,1200))]):0]).then(()=>{if(cur!==next)return;fitTitle(next.el);fitOp(next.el);drawShapes(next.el);lateTitle(next.el);
+    if(s.type!=='end'&&state.music)musicOn();
+    const revisit=next.finish&&(state.done[i]||state.placed[i]||(s.type==='emotions'&&!s.title&&state.emotion)||(s.type==='choose'&&state.char));   // a character is already chosen (also after "play again"): the choice slide is never run again
+    if(revisit&&s.type==='choose')next.el.style.transition='none';   // back at the character choice: the slide is simply there, as it was after the choice (no fade-in either)
+    next.el.classList.add('on');if(old){old.el.classList.add('leaving');old.el.classList.remove('on');old.el.setAttribute('inert','');setTimeout(()=>old.el.remove(),1100)}
+    $('#sr').textContent=(s.type==='emotions'&&state.char==='ella'&&!s.title)?'איך אני מרגישה':s.label;$('#sr').focus({preventScroll:true});     // screen readers hear where they are; Tab continues inside the slide
+    hud(s.type==='trigger'&&!revisit&&!state.seenStop?null:(s.type in HUD?(state.stk||0):null));if(s.type==='trigger')state.seenStop=1;
+    if(SWAP&&old&&!(revisit&&s.type==='choose'))swapTitle(old.el,next.el,revisit);   // back at the character choice: the sign is simply there
+    if(revisit){REVISIT=1;try{next.finish()}finally{REVISIT=0}}else{next.start();if(LOCK&&s.type!=='opening'&&s.type!=='end')hold(next)}upright();talkState();   // upright(): a phone already held upright when the slide opens stops it too
+    next.el.querySelectorAll('img').forEach(im=>{const b=baseOf(im);b&&TALK.has(b)&&(new Image().src=I(b+'_talk'))});
+    setTimeout(()=>next.el.querySelectorAll('.fig.f:not(.pre),.ground.f:not(.gpre)').forEach(show),60)});
+}
+// the background a slide shows now (a cue may have changed it); the soft twin, or a #close view of the same file, is the same place
+const bgName=el=>{const b=el.querySelector('img.bg');return b?b.getAttribute('src').replace(/[?#].*$/,'').replace(/^.*\//,'').replace(/(_soft)?\.\w+$/,''):(el.querySelector('.bg')||{}).className||''};
+// titleSwap: when the next slide has other words on its sign, the old sign leaves first and the new one arrives after it
+function swapTitle(from,to,revisit){const t=to.querySelector('.tt'),o=from.querySelector('.tt');if(!t)return;
+  if(o&&o.textContent===t.textContent&&!o.classList.contains('out'))return;
+  if(BYBG){const move=!revisit&&bgName(from)!==bgName(to)&&   // a finished slide: the sign never moves, it only fades
+    !document.querySelector('.calm');[o,t].forEach(x=>x&&x.classList.toggle('slide',move))}
+  o&&o.classList.add('bye');t.classList.add('wait');
+  setTimeout(()=>{void t.offsetWidth;t.classList.remove('wait');t.classList.add('come');setTimeout(()=>t.classList.remove('come'),900)},850)}
+// the top-left button: speaking bars while a voice plays, circular arrow afterwards
+function talkState(){if(cur&&cur.talk!==false&&!cur.el.classList.contains('on'))return;   // the next slide is still loading: the button stays as it is
+  const can=cur&&cur.talk!==false&&job.last&&job.last.length;talkBtn.hidden=!can;
+  const t=job.voice>0;talkBtn.classList.toggle('talk',t);talkBtn.setAttribute('aria-label',t?(fem()&&state.char?'אלה מדברת':'הדמות מדברת'):'שמיעה חוזרת');talkBtn.setAttribute('aria-disabled',t||storyOn())}
+talkBtn.onclick=()=>{if(!cur||!cur.el.classList.contains('on')||job.voice||storyOn()||!job.last||!job.last.length)return;const l=job.last,t0=l[0].t||0;stopAll();run(l.map(e=>({...e,t:(e.t||0)-t0,cue:undefined})),null,{replay:true})};
+// a slide may have steps of its own: back() / next() return true when they handled the press. Back is on screen while the next slide loads: a press then does nothing
+const goNext=()=>{if(HOLD&&!state.done[state.i])return;if(cur&&cur.next&&cur.next())return;go(state.i+1)}, goBack=()=>{if(cur&&!cur.el.classList.contains('on'))return;if(cur&&cur.back&&cur.back())return;go(state.i-1)};
+$('#next').onclick=goNext;
+$('#back').onclick=goBack;
+
+/* ================= talking: indicator bars + mouth ================= */
+/* mouth: an open-mouth twin of each talking pose; the voice level opens and closes it (no body movement) */
+const TALK=new Set();   // open-mouth frames: switched off
+const baseOf=im=>{if(im.dataset.base)return im.dataset.base;const m=(im.getAttribute('src')||'').match(/img\/(\w+?)(_talk)?\.webp/);return im.dataset.base=m?m[1]:''};
+let mouth={el:null,base:'',open:false,t:0};
+const td=new Uint8Array(an.fftSize);let lv=0;const bars=[...talkBtn.querySelectorAll('.bars i')];
+// file mode: the voice skips the analyser, so the bars get a gentle stand-in level while someone talks
+(function loop(t){requestAnimationFrame(loop);an.getByteTimeDomainData(td);let q=0;for(let k=0;k<td.length;k+=2){const v=(td[k]-128)/128;q+=v*v}
+  const r=FILE?(job.voice&&!state.paused?.3+.25*Math.abs(Math.sin(t/120)):0):Math.min(1,Math.sqrt(q/(td.length/2))*4.5);lv+=(r-lv)*(r>lv?.45:.18);
+  bars.forEach((b,k)=>b.style.height=(10+lv*(k===1?28:20)*(0.75+0.25*Math.sin(t/90+k*2)))+'px');
+  const c=cur&&cur.el.querySelector('.char.in,.in .char,.who.in .char,.kid .char,.float .char'),b=c&&baseOf(c);
+  if(b&&TALK.has(b)){const want=job.voice>0&&lv>(mouth.open?.07:.15);
+    if(c!==mouth.el){mouth.el&&mouth.base&&(mouth.el.src=I(mouth.base));mouth={el:c,base:b,open:false,t:0}}
+    if(want!==mouth.open&&t-mouth.t>(want?70:95)){mouth.open=want;mouth.t=t;c.src=I(want?b+'_talk':b)}}})(0);
+
+/* ================= layout: fit every screen ================= */
+let SCALE=1,CAPTOP=0;   // CAPTOP: phone on its side only — the top of the caption strip (stage units)
+function fit(){
+  const W=innerWidth,H=innerHeight-(EDIT?40:0),tight=Math.min(W,H);
+  // phone on its side: the game takes almost the whole screen, the tools are one thin column, the caption is a strip on the game itself
+  const phone=H<520&&W>H*1.25;wrap.classList.toggle('phone',phone);
+  const fs=Math.round(Math.max(tight<560?17:15,Math.min(24,tight*.04)));
+  const port=H>W*1.1&&!phone;wrap.classList.toggle('port',port);
+  const barH=Math.round(fs*1.38*2+14)+(port?56:0);
+  const sb=Math.min((W-16)/1280,(H-barH-24)/720);
+  const colW=phone?56:Math.round(Math.max(150,Math.min(250,W*.2)));
+  const ss=Math.min((W-colW-(phone?20:32))/1280,(H-(phone?12:20))/720);
+  const side=phone||ss>sb*1.06;wrap.classList.toggle('sidebar',side);
+  SCALE=side?ss:sb;const SW=Math.round(1280*SCALE),SH=Math.round(720*SCALE);
+  box.style.width=SW+'px';box.style.height=SH+'px';box.style.borderRadius=Math.max(10,Math.min(22,SW*.018))+'px';stage.style.transform=`scale(${SCALE})`;
+  stage.style.setProperty('--s',SCALE);   // lets the small buttons keep a finger-sized minimum on small screens
+  bar.style.setProperty('--tsz',(port?44:Math.min(50,Math.max(40,barH*.72)))+'px');   // height of the two buttons under the game (beside the game: see the css)
+  if(phone){bar.style.width=colW+'px';bar.style.height=SH+'px';
+    // the caption always lies on the bottom of the game (never in the middle), between Next and Back, two lines at most. Cards move up over it (liftCards)
+    cap.dataset.fs=Math.max(16,Math.min(18,SH/18.5))+'px';const r=box.getBoundingClientRect();cap.style.bottom=(innerHeight-r.bottom+4)+'px';
+    CAPTOP=720-(4+8+2*1.38*parseFloat(cap.dataset.fs))/SCALE;stage.style.setProperty('--cap-top',CAPTOP+'px');capSide()}
+  else{CAPTOP=0;stage.style.removeProperty('--cap-top');cap.style.left=cap.style.width=cap.style.bottom='';
+    if(side){bar.style.width=colW+'px';bar.style.height=SH+'px';cap.style.fontSize=Math.max(14,Math.min(21,colW/10.5))+'px'}
+    else{bar.style.width=SW+'px';bar.style.height=barH+'px';cap.style.fontSize=fs+'px'}}
+  if(!phone)cap.dataset.fs=cap.style.fontSize;liftCards();fitCap();
+}
+/* phone on its side: the caption runs from Next to Back; while a character waits to be dragged (action slide) it stops before it */
+function capSide(){const r=box.getBoundingClientRect(),nav=30+Math.max(68,40/SCALE)+12,kid=cur&&cur.el.querySelector('.drag.kid.in:not(.done)');
+  let a=nav,b=1280-nav;if(kid){const x=parseFloat(kid.style.left),w=parseFloat(kid.style.width);if(x+w/2>640)b=Math.min(b,x-10);else a=Math.max(a,x+w+10)}
+  cap.style.left=(r.left+a*SCALE)+'px';cap.style.width=(b-a)*SCALE+'px'}
+/* phone on its side: the rows of choice cards move up (and closer together) just enough to stay above the caption strip. Elsewhere: their own places */
+function liftCards(el=cur&&cur.el){const cs=el?[...el.querySelectorAll('.emo')]:[];if(!cs.length)return;
+  const y0=c=>+(c.dataset.y??=parseFloat(c.style.top)),rows=[];
+  [...cs].sort((a,b)=>y0(a)-y0(b)).forEach(c=>{const q=rows.at(-1);if(q&&y0(c)-y0(q[0])<60)q.push(c);else rows.push([c])});
+  let lim=CAPTOP?CAPTOP-10:1e4;
+  rows.reverse().forEach(q=>{const bot=Math.max(...q.map(c=>y0(c)+c.offsetHeight)),up=Math.max(0,bot-lim),top=Math.min(...q.map(y0));
+    q.forEach(c=>c.style.top=Math.max(8,y0(c)-up)+'px');lim=CAPTOP?top-up-14:1e4})}
+function fitCap(){if(CAPTOP)capSide();cap.style.fontSize=cap.dataset.fs||'';if(!capT.textContent.trim())return;let f=parseFloat(cap.style.fontSize),k=0;const ph=wrap.classList.contains('phone'),sbr=wrap.classList.contains('sidebar');
+  const lim=()=>ph?f*1.38*2+3:cap.clientHeight-(sbr?24:0)+1;while(k++<6&&capT.offsetHeight>lim()){f*=.92;cap.style.fontSize=f+'px'}}
+let blockedPause=false;function upright(){const b=matchMedia('(orientation:portrait) and (max-width:600px)').matches;
+  if(b&&!state.paused&&cur){blockedPause=true;setPause(true)}else if(!b&&blockedPause){blockedPause=false;setPause(false)}}
+addEventListener('resize',()=>{fit();upright()});addEventListener('orientationchange',()=>setTimeout(fit,250));fit();
+
+/* ================= settings ================= */
+function syncTools(){[['#bMusic',state.music],['#bCalm',!state.motion],['#bCap',state.caps]].forEach(([q,on])=>{const b=$(q);b.setAttribute('aria-checked',!!on);b.lastElementChild.textContent=on?'פועל':'כבוי'});
+  $('#bPause').lastElementChild.textContent=state.paused?'להמשיך':'עצירה';
+  cap.classList.toggle('off',!state.caps);document.documentElement.classList.toggle('calm',!state.motion);document.documentElement.classList.toggle('paused',state.paused)}
+$('#bMusic').onclick=()=>{state.music=!state.music;store.set('music',state.music);if(state.music){if(cur&&GAME.slides[state.i].type!=='end')musicOn()}else{const w=musicWanted;musicOff();musicWanted=w}syncTools()};
+$('#bCap').onclick=()=>{state.caps=!state.caps;store.set('caps',state.caps);syncTools()};
+$('#bCalm').onclick=()=>{state.motion=!state.motion;store.set('motion',state.motion);syncTools()};
+/* the settings list: lies over the game, which goes on. Closed by the button, Esc, a press anywhere else (that press still does what it does) or Tab past its end */
+const setBtn=$('#bSet'),setMenu=$('#setMenu'),setRows=[...setMenu.querySelectorAll('.setrow')];let setRow=0;
+function openSet(on,focus=true){if(setMenu.hidden===!on)return;setMenu.hidden=!on;setBtn.setAttribute('aria-expanded',on);if(on){setRow=0;setRows[0].focus({preventScroll:true})}else if(focus)setBtn.focus({preventScroll:true})}
+setBtn.onclick=()=>openSet(setMenu.hidden);
+setRows.forEach((b,k)=>b.addEventListener('focus',()=>setRow=k));
+addEventListener('pointerdown',e=>{if(setMenu.hidden||e.target.closest('#setBox'))return;openSet(false,false);
+  setTimeout(()=>{const a=document.activeElement;if(!a||a===document.body||setMenu.contains(a))setBtn.focus({preventScroll:true})},0)},true);
+stage.addEventListener('focusin',()=>{if(!setMenu.hidden)setRows[setRow].focus({preventScroll:true})});   // the story moves the focus by itself (next slide, Next button): not out of the open list
+addEventListener('keydown',e=>{if(setMenu.hidden)return;const k=e.key,n=setRows.length,step={ArrowDown:1,ArrowUp:-1}[k];
+  if(k==='Escape'){e.preventDefault();e.stopPropagation();openSet(false)}
+  else if(step){e.preventDefault();setRows[(setRow+step+n)%n].focus()}
+  else if(k==='ArrowLeft'||k==='ArrowRight')e.stopPropagation();   // not "next slide" while choosing a setting
+  else if(k==='Tab'&&document.activeElement===setRows[e.shiftKey?0:n-1]){openSet(false);e.shiftKey&&e.preventDefault()}},true);
+function setPause(p){if(!cur)return;state.paused=p;p?ctx.suspend():ctx.resume();if(FILE)filePause(p);syncTools();if(!p)$('#bPause').focus({preventScroll:true})}
+$('#bPause').onclick=()=>setPause(!state.paused);$('#bResume').onclick=()=>setPause(false);
+addEventListener('keydown',e=>{if(!cur||$('#gate')||e.target.isContentEditable)return;
+  if((e.key==='ArrowLeft'||e.key==='ArrowRight')&&(document.activeElement&&document.activeElement.closest&&document.activeElement.closest('#scenes')||document.querySelector('.scene.on .picked')))return;
+  if(e.key==='ArrowLeft'&&!$('#next').hidden){e.preventDefault();goNext()}
+  else if(e.key==='ArrowRight'&&!$('#back').hidden){e.preventDefault();goBack()}
+  else if((e.key==='r'||e.key==='ר')&&!talkBtn.hidden)talkBtn.click();
+  else if(e.key==='p'||e.key==='פ')setPause(!state.paused)});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&cur&&!state.paused)setPause(true)});   // leaving the tab pauses the story
+syncTools();
+
+/* ================= start ================= */
+let JUMP=0;{const m=location.hash.match(/^#s(\d+)(?:-(\w+))?(?:-(ofek|ella))?/);if(m){JUMP=+m[1];state.char=m[3]||(m[2]==='ella'?'ella':'ofek');if(m[2]&&m[2]!=='ella'&&m[2]!=='ofek')state.emotion=m[2]}}
+$('#gTitle').textContent=GAME.slides[0].title;if(GAME.slides[0].titleIcon)$('#gIcon').src=I(GAME.slides[0].titleIcon);
+const goBtn=$('#go');
+const READY_ALL=Promise.race([Promise.all([...slideAudio(JUMP),A('music_bg')].map(load).concat(FIGREADY)),new Promise(r=>setTimeout(r,6000))]);
+READY_ALL.then(()=>{goBtn.disabled=false;goBtn.lastChild.textContent='בואו נתחיל'});
+preload(JUMP+1);
+// the first tap anywhere in the game unlocks sound (browsers need it): from then on narration and music play
+function unlock(){if(state.unlocked)return;state.unlocked=1;
+  try{navigator.audioSession&&(navigator.audioSession.type='playback')}catch(e){}
+  const sil=new Audio('assets/audio/silence.mp3');sil.loop=true;sil.volume=.01;sil.play().catch(()=>{});   // iPhone: lets sound play even with the silent switch on
+  ctx.resume();if(state.music)musicOn()}
+function startGame(i){unlock();if(!$('#gate')){go(i);return}
+  const g=$('#gate');g.classList.add('gone');g.id='gateOut';setTimeout(()=>g.remove(),600);go(i)}
+goBtn.onclick=()=>startGame(JUMP);
+if(!JUMP&&location.hash!=='#render-outro'){$('#gate').remove();go(0)}   // the opening slide is the first screen; its button is the first tap
+/* ================= studio editing bar ================= */
+const EMO_NAMES={ragua:'רגוע',mevulbal:'מבולבל',hosesh:'חושש',atzuv:'עצוב'};
+function buildEdit(){const e=$('#edit');
+  e.innerHTML=`<b>עריכה</b>${GAME.slides.map((s,i)=>`<button data-i="${i}">${i+1}. ${esc(s.label)}</button>`).join('')}<span class="sep"></span>
+    <select id="eChar" aria-label="דמות"><option value="ofek">אופק</option><option value="ella">אלה</option></select>
+    <select id="eEmo" aria-label="רגש">${Object.entries(EMO_NAMES).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select><span class="sep"></span>
+    <button id="eSkip">⏭ לסוף השקף</button><button id="eCaps">העתקת כתוביות</button>`;
+  e.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{const i=+b.dataset.i;state.char=state.char||$('#eChar').value;state.emotion=state.emotion||$('#eEmo').value;
+    delete state.done[i];delete state.placed[i];if(GAME.slides[i].type==='emotions'){if(GAME.slides[i].title)delete(state.picks||{})[i];else state.emotion=null}lastGo=-1e9;startGame(i)});
+  $('#eChar').onchange=ev=>{state.char=ev.target.value;lastGo=-1e9;if(cur)go(state.i)};
+  $('#eEmo').onchange=ev=>{state.emotion=ev.target.value;lastGo=-1e9;if(cur)go(state.i)};
+  $('#eSkip').onclick=()=>{if(cur&&cur.finish){REVISIT=1;try{cur.finish()}finally{REVISIT=0}}};
+  $('#eCaps').onclick=()=>{const o={};for(let k=0;k<localStorage.length;k++){const key=localStorage.key(k);if(key.startsWith('able.cap:'))o[key.slice(9)]=store.get(key.slice(5),'')}
+    const txt=JSON.stringify(o,null,1);(navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>$('#eCaps').textContent='הועתק ✓',()=>prompt('העתיקו:',txt));setTimeout(()=>$('#eCaps').textContent='העתקת כתוביות',2000)}}
+function syncEdit(){document.documentElement.classList.toggle('editing',EDIT);$('#bEdit').setAttribute('aria-pressed',EDIT);capT.contentEditable=EDIT?'plaintext-only':'false';
+  const e=$('#edit');if(EDIT){$('#eChar').value=state.char||'ofek';$('#eEmo').value=state.emotion||'hosesh';e.querySelectorAll('[data-i]').forEach(b=>b.classList.toggle('on',+b.dataset.i===state.i&&!!cur))}
+  if(cur)setNav({back:!$('#back').hidden,next:!$('#next').hidden});fit()}
+capT.addEventListener('input',()=>{if(EDIT&&capSrc)store.set('cap:'+capSrc,capT.textContent.trim())});
+capT.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();capT.blur()}});
+if(STUDIO){$('#bEdit').hidden=false;buildEdit();EDIT=store.get('edit',false);$('#bEdit').onclick=()=>{EDIT=!EDIT;store.set('edit',EDIT);syncEdit()};syncEdit();
+  const _go=go;go=i=>{_go(i);if(EDIT)setTimeout(syncEdit,0)}}
+if(location.hash==='#render-outro'){document.documentElement.classList.add('render');$('#gate')&&$('#gate').remove();$('#bar').style.display='none';state.music=false;
+  removeEventListener('resize',fit);Object.assign(wrap.style,{display:'block',padding:0});Object.assign(box.style,{width:'1280px',height:'720px',borderRadius:0,boxShadow:'none'});stage.style.transform='none';SCALE=1;
+  const st=document.createElement('style');st.textContent='.scene{transition:none!important}.again-btn{display:none!important}';document.head.appendChild(st);go(GAME.slides.length-1)}
+}
+</script>
+</body>
+</html>
