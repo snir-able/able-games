@@ -6,7 +6,7 @@
 window.ABLE_GAME=({A,I,E_,GA,GE,GI})=>{
 
 /* ---------- קריינות משתנה: טבלת מיפוי אחת ----------
-   הקבצים: games/teeth/assets/audio/trimmed/NN.wav — 01 כותרת לשניהם, 02–20 אופק, 21–39 אלה (באותו סדר).
+   הקבצים: games/teeth/assets/audio/trimmed/NN.mp3 — 01 כותרת לשניהם, 02–20 אופק, 21–39 אלה (באותו סדר).
    סבב 2 (2026-12-14): 06, 25 ו-42–57 הם MP3 ב-redo/trimmed/. ה-06 וה-25 הישנים, וגם 40 ו-41, נשארו ב-trimmed/ ולא בשימוש.
    המיפוי עוד לא אושר סופית בהאזנה: תיקון = שינוי מספר בטבלה הזו בלבד.        [אופק, אלה] */
 const CLIP={
@@ -40,8 +40,8 @@ const CLIP={
 };
 const REDO=n=>{n=parseInt(n);return n===6||n===25||n>=42};   // '44_v3' = גרסה חדשה של 44, גם היא ב-redo/trimmed/
 const CARD_AT={ofek:[2.96,4.20,5.64],ella:[2.86,4.14,5.57]};   // שקף 12: השנייה בקובץ whatQ שבה נאמר כל שם (המברשת, המשחה, לא יודעים)
-const V=(k,c)=>{const n=CLIP[k][c==='ella'?1:0],f=String(n).padStart(2,'0');return GA(REDO(n)?'redo/trimmed/'+f+'.mp3':'trimmed/'+f+'.wav')};
-const FX=n=>GA(n+'.wav');                        // אפקטים של המשחק: games/teeth/assets/audio/sfx_*.wav
+const V=(k,c)=>{const n=CLIP[k][c==='ella'?1:0],f=String(n).padStart(2,'0');return GA(REDO(n)?'redo/trimmed/'+f+'.mp3':'trimmed/'+f+'.mp3')};
+const FX=n=>GA(n+'.mp3');                        // אפקטים של המשחק: games/teeth/assets/audio/sfx_*.mp3
 const F=(c,n)=>c==='ella'?E_(n):A(n);            // קריינות קבועה של המנוע, בקול של הדמות
 const both=f=>({ofek:f('ofek',false),ella:f('ella',true)});   // f(char, isElla) → אירועים
 
