@@ -202,6 +202,32 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;paddin
 .paused #pausedNote{display:grid}
 #pausedNote button{width:170px;height:170px;border-radius:50%;background:var(--btn);box-shadow:0 0 0 10px #fff,0 18px 40px rgba(26,74,122,.35);display:grid;place-items:center}
 #pausedNote svg{width:64px;height:68px;fill:#fff;margin-right:-10px}
+/* EMBED (?embed=1, off by default): the game inside the ABLE site. No stop/settings buttons under the game; the captions sit under the stage, centred to its width;
+   an arrow tab on the left edge of the stage opens a side menu (the game stops while it is open). Without the parameter none of this exists. */
+html.embed #tools{display:none}
+html.embed #wrap.sidebar{gap:0}
+#sideTab,#sideMenu,#sideDim{display:none}
+html.embed #sideTab,html.embed #sideMenu,html.embed #sideDim{display:block}
+#sideDim{position:absolute;inset:0;z-index:33;background:rgba(10,32,50,.4);opacity:0;visibility:hidden;transition:opacity .28s ease,visibility 0s .28s}
+.sm-open #sideDim{opacity:1;visibility:visible;transition:opacity .28s ease}
+#sideMenu{position:absolute;left:0;top:50%;translate:0 -50%;z-index:34;width:var(--smw,220px);padding:10px;display:grid;gap:6px;background:#fff;border-radius:0 22px 22px 0;
+  box-shadow:0 14px 34px rgba(0,30,50,.38);transform:translateX(-102%);visibility:hidden;transition:transform .28s var(--ease),visibility 0s .28s}
+.sm-open #sideMenu{transform:none;visibility:visible;transition:transform .28s var(--ease)}
+#sideMenu .smi{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;padding:0 12px;border-radius:12px;background:#EDF4F8;color:var(--ink);font-weight:700;font-size:18px;line-height:1.1;text-align:right}
+#sideMenu .smi:hover{background:#E0EEF5}
+#sideMenu .smi svg{flex:none;width:26px;height:26px;stroke:currentColor;stroke-width:2.3;fill:none;stroke-linecap:round;stroke-linejoin:round}
+#sideMenu .smi i{margin-right:auto;font-style:normal;font-size:15px;color:#4A5A66}#sideMenu .smi[aria-checked=true] i{color:#1E6B4A}
+#sideTab{position:absolute;left:0;top:50%;translate:0 -50%;z-index:35;width:44px;height:64px;border-radius:0 18px 18px 0;background:#fff;color:var(--ink-deep);display:grid;place-items:center;
+  box-shadow:0 4px 14px rgba(0,30,50,.32);transition:transform .28s var(--ease)}
+#sideTab svg{width:24px;height:24px;stroke:currentColor;stroke-width:3.2;fill:none;stroke-linecap:round;stroke-linejoin:round;transition:transform .28s var(--ease)}
+.sm-open #sideTab{transform:translateX(var(--smw,220px))}.sm-open #sideTab svg{transform:scaleX(-1)}
+#sideTab:hover,#sideMenu .smi:hover{filter:brightness(.97)}
+#sideTab:focus-visible,#sideMenu .smi:focus-visible{outline:4px solid var(--coral-deep);outline-offset:-6px;border-radius:12px}
+#sideTab:focus-visible{border-radius:0 18px 18px 0}
+html.embed #wrap #setMenu{position:absolute;left:calc(var(--smw,220px) + 60px);bottom:auto;top:50%;translate:0 -50%;z-index:36}
+.sm-open #pausedNote{display:none!important}
+.calm #sideMenu,.calm #sideTab,.calm #sideTab svg,.calm #sideDim{transition-duration:0s!important}
+@media (prefers-reduced-motion:reduce){#sideMenu,#sideTab,#sideTab svg,#sideDim{transition-duration:0s!important}}
 </style>
 <div id="wrap">
   <div id="box"><div id="stage" role="application" aria-roledescription="משחק">
@@ -551,6 +577,8 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;paddin
 <script>
 /* which game to play: index.html?game=<folder in games/>; no parameter = the template */
 var GAME_ID=(new URLSearchParams(location.search).get('game')||'_template').replace(/[^\w-]/g,'');
+var EMBED=new URLSearchParams(location.search).get('embed')==='1';   // ?embed=1: the game inside the site (see "EMBED" in the css). Off = nothing changes
+if(EMBED)document.documentElement.classList.add('embed');
 document.write('<script src="../games/'+GAME_ID+'/game.js"><\/script>');
 </script>
 <script>
@@ -1316,16 +1344,18 @@ let SCALE=1,CAPTOP=0;   // CAPTOP: phone on its side only — the top of the cap
 function fit(){
   const W=innerWidth,H=innerHeight-(EDIT?40:0),tight=Math.min(W,H);
   // phone on its side: the game takes almost the whole screen, the tools are one thin column, the caption is a strip on the game itself
-  const phone=H<520&&W>H*1.25;wrap.classList.toggle('phone',phone);
+  const phone=H<(EMBED?500:520)&&W>H*1.25;wrap.classList.toggle('phone',phone);
+  const emb=EMBED&&!phone;   // in the site, not a phone on its side: caption under the stage, centred to it, bigger; nothing beside it
   const fs=Math.round(Math.max(tight<560?17:15,Math.min(24,tight*.04)));
-  const port=H>W*1.1&&!phone;wrap.classList.toggle('port',port);
-  const barH=Math.round(fs*1.38*2+14)+(port?56:0);
-  const sb=Math.min((W-16)/1280,(H-barH-24)/720);
-  const colW=phone?56:Math.round(Math.max(150,Math.min(250,W*.2)));
-  const ss=Math.min((W-colW-(phone?20:32))/1280,(H-(phone?12:20))/720);
-  const side=phone||ss>sb*1.06;wrap.classList.toggle('sidebar',side);
+  const port=H>W*1.1&&!phone&&!EMBED;wrap.classList.toggle('port',port);
+  const efs=Math.round(Math.max(19,Math.min(32,tight*.034)));   // embed caption size (bigger than the normal bar)
+  const barH=emb?(state.caps?Math.round(efs*1.38*2+6):0):Math.round(fs*1.38*2+14)+(port?56:0);   // embed: captions off = no strip, the stage grows
+  const sb=emb?Math.min((W-8)/1280,(H-barH-(barH?8:0)-8)/720):Math.min((W-16)/1280,(H-barH-24)/720);
+  const colW=phone?(EMBED?0:56):Math.round(Math.max(150,Math.min(250,W*.2)));
+  const ss=Math.min((W-colW-(phone?(EMBED?8:20):32))/1280,(H-(phone?(EMBED?8:12):20))/720);
+  const side=phone||(!EMBED&&ss>sb*1.06);wrap.classList.toggle('sidebar',side);
   SCALE=side?ss:sb;const SW=Math.round(1280*SCALE),SH=Math.round(720*SCALE);
-  box.style.width=SW+'px';box.style.height=SH+'px';box.style.borderRadius=Math.max(10,Math.min(22,SW*.018))+'px';stage.style.transform=`scale(${SCALE})`;
+  box.style.width=SW+'px';box.style.height=SH+'px';box.style.borderRadius=Math.max(10,Math.min(22,SW*.018))+'px';stage.style.transform=`scale(${SCALE})`;box.style.setProperty('--smw',Math.round(Math.max(200,Math.min(240,SW*.2)))+'px');
   stage.style.setProperty('--s',SCALE);   // lets the small buttons keep a finger-sized minimum on small screens
   bar.style.setProperty('--tsz',(port?44:Math.min(50,Math.max(40,barH*.72)))+'px');   // height of the two buttons under the game (beside the game: see the css)
   if(phone){bar.style.width=colW+'px';bar.style.height=SH+'px';
@@ -1334,7 +1364,8 @@ function fit(){
     CAPTOP=720-(4+8+2*1.38*parseFloat(cap.dataset.fs))/SCALE;stage.style.setProperty('--cap-top',CAPTOP+'px');capSide()}
   else{CAPTOP=0;stage.style.removeProperty('--cap-top');cap.style.left=cap.style.width=cap.style.bottom='';
     if(side){bar.style.width=colW+'px';bar.style.height=SH+'px';cap.style.fontSize=Math.max(14,Math.min(21,colW/10.5))+'px'}
-    else{bar.style.width=SW+'px';bar.style.height=barH+'px';cap.style.fontSize=fs+'px'}}
+    else{bar.style.width=SW+'px';bar.style.height=barH+'px';cap.style.fontSize=(emb?efs:fs)+'px'}}
+  bar.style.display=emb&&!barH?'none':'';
   if(!phone)cap.dataset.fs=cap.style.fontSize;liftCards();fitCap();
 }
 /* phone on its side: the caption runs from Next to Back; while a character waits to be dragged (action slide) it stops before it */
@@ -1359,14 +1390,14 @@ function syncTools(){[['#bMusic',state.music],['#bCalm',!state.motion],['#bCap',
   $('#bPause').lastElementChild.textContent=state.paused?'להמשיך':'עצירה';
   cap.classList.toggle('off',!state.caps);document.documentElement.classList.toggle('calm',!state.motion);document.documentElement.classList.toggle('paused',state.paused)}
 $('#bMusic').onclick=()=>{state.music=!state.music;store.set('music',state.music);if(state.music){if(cur&&GAME.slides[state.i].type!=='end')musicOn()}else{const w=musicWanted;musicOff();musicWanted=w}syncTools()};
-$('#bCap').onclick=()=>{state.caps=!state.caps;store.set('caps',state.caps);syncTools()};
+$('#bCap').onclick=()=>{state.caps=!state.caps;store.set('caps',state.caps);syncTools();if(EMBED)fit()};   // embed: no caption strip = a bigger stage
 $('#bCalm').onclick=()=>{state.motion=!state.motion;store.set('motion',state.motion);syncTools()};
 /* the settings list: lies over the game, which goes on. Closed by the button, Esc, a press anywhere else (that press still does what it does) or Tab past its end */
 const setBtn=$('#bSet'),setMenu=$('#setMenu'),setRows=[...setMenu.querySelectorAll('.setrow')];let setRow=0;
-function openSet(on,focus=true){if(setMenu.hidden===!on)return;setMenu.hidden=!on;setBtn.setAttribute('aria-expanded',on);if(on){setRow=0;setRows[0].focus({preventScroll:true})}else if(focus)setBtn.focus({preventScroll:true})}
+function openSet(on,focus=true){if(setMenu.hidden===!on)return;setMenu.hidden=!on;setBtn.setAttribute('aria-expanded',on);const sm=$('#smSet');sm&&sm.setAttribute('aria-expanded',on);if(on){setRow=0;setRows[0].focus({preventScroll:true})}else if(focus)(sm||setBtn).focus({preventScroll:true})}
 setBtn.onclick=()=>openSet(setMenu.hidden);
 setRows.forEach((b,k)=>b.addEventListener('focus',()=>setRow=k));
-addEventListener('pointerdown',e=>{if(setMenu.hidden||e.target.closest('#setBox'))return;openSet(false,false);
+addEventListener('pointerdown',e=>{if(setMenu.hidden||e.target.closest('#setBox,#setMenu,#sideMenu'))return;openSet(false,false);
   setTimeout(()=>{const a=document.activeElement;if(!a||a===document.body||setMenu.contains(a))setBtn.focus({preventScroll:true})},0)},true);
 stage.addEventListener('focusin',()=>{if(!setMenu.hidden)setRows[setRow].focus({preventScroll:true})});   // the story moves the focus by itself (next slide, Next button): not out of the open list
 addEventListener('keydown',e=>{if(setMenu.hidden)return;const k=e.key,n=setRows.length,step={ArrowDown:1,ArrowUp:-1}[k];
@@ -1376,6 +1407,34 @@ addEventListener('keydown',e=>{if(setMenu.hidden)return;const k=e.key,n=setRows.
   else if(k==='Tab'&&document.activeElement===setRows[e.shiftKey?0:n-1]){openSet(false);e.shiftKey&&e.preventDefault()}},true);
 function setPause(p){if(!cur)return;state.paused=p;p?ctx.suspend():ctx.resume();if(FILE)filePause(p);syncTools();if(!p)$('#bPause').focus({preventScroll:true})}
 $('#bPause').onclick=()=>setPause(!state.paused);$('#bResume').onclick=()=>setPause(false);
+/* EMBED: the arrow tab on the left edge of the stage + the side menu. Opening it stops the game (like the stop button), darkens the stage and slides a white menu in from the left;
+   Continue, the tab, the dark area or Esc close it and the game goes on. Focus goes to the first item and stays inside while it is open. */
+if(EMBED){
+  const ic=d=>'<svg viewBox="0 0 24 24" aria-hidden="true">'+d+'</svg>',root=document.documentElement;
+  box.insertAdjacentHTML('beforeend','<div id="sideDim"></div>'+
+   '<div id="sideMenu" role="dialog" aria-label="תפריט">'+
+    '<button class="smi" id="smGo">'+ic('<path d="M8 5.5v13l10-6.5z"/>')+'<span>המשך משחק</span></button>'+
+    '<button class="smi" id="smSet" aria-haspopup="true" aria-expanded="false" aria-controls="setMenu">'+ic('<path d="M3 6h9M18 6h3M3 12h3M12 12h9M3 18h9M18 18h3"/><circle cx="15" cy="6" r="2.4"/><circle cx="9" cy="12" r="2.4"/><circle cx="15" cy="18" r="2.4"/>')+'<span>הגדרות</span></button>'+
+    '<button class="smi" id="smCap" role="switch" aria-checked="true">'+ic('<rect x="2.5" y="5" width="19" height="14" rx="3"/><path d="M7 11h4M7 14.5h7M13 11h4"/>')+'<span>כתוביות</span><i aria-hidden="true"></i></button>'+
+   '</div>'+
+   '<button id="sideTab" aria-label="תפריט" aria-expanded="false" aria-controls="sideMenu">'+ic('<path d="M9 5l7 7-7 7"/>')+'</button>');
+  box.appendChild(setMenu);   // the settings list opens beside the side menu
+  const tab=$('#sideTab'),menu=$('#sideMenu'),items=[...menu.querySelectorAll('.smi')],capSw=$('#smCap');let smOpen=false;
+  const syncCap=()=>{capSw.setAttribute('aria-checked',state.caps);capSw.lastElementChild.textContent=state.caps?'פועל':'כבוי'};
+  function smSet_(on){if(smOpen===on)return;smOpen=on;root.classList.toggle('sm-open',on);tab.setAttribute('aria-expanded',on);
+    if(on){syncCap();if(cur&&!state.paused)setPause(true);items[0].focus({preventScroll:true})}
+    else{openSet(false,false);if(cur&&state.paused&&!blockedPause)setPause(false);tab.focus({preventScroll:true})}}
+  tab.onclick=()=>smSet_(!smOpen);$('#sideDim').onclick=()=>smSet_(false);$('#smGo').onclick=()=>smSet_(false);
+  $('#smSet').onclick=()=>openSet(setMenu.hidden);
+  capSw.onclick=()=>{$('#bCap').click();syncCap()};
+  setMenu.addEventListener('click',syncCap);
+  stage.addEventListener('focusin',()=>{if(smOpen&&setMenu.hidden)items[0].focus({preventScroll:true})});
+  document.addEventListener('keydown',e=>{if(!smOpen)return;const k=e.key,a=document.activeElement,i=items.indexOf(a);
+    if(k==='Escape'){e.preventDefault();e.stopPropagation();smSet_(false)}
+    else if(k==='Tab'){if(!items.includes(a)&&!setMenu.contains(a)||(!e.shiftKey&&i===items.length-1)||(e.shiftKey&&i===0)){e.preventDefault();items[e.shiftKey?items.length-1:0].focus()}}
+    else if(k==='ArrowDown'||k==='ArrowUp'){if(i>=0){e.preventDefault();items[(i+(k==='ArrowDown'?1:-1)+items.length)%items.length].focus()}}
+    else if(k==='ArrowLeft'||k==='ArrowRight'||k==='p'||k==='פ'||k==='r'||k==='ר')e.stopPropagation()},true);   // not "next slide", pause or replay while the menu is open
+}
 addEventListener('keydown',e=>{if(!cur||$('#gate')||e.target.isContentEditable)return;
   if((e.key==='ArrowLeft'||e.key==='ArrowRight')&&(document.activeElement&&document.activeElement.closest&&document.activeElement.closest('#scenes')||document.querySelector('.scene.on .picked')))return;
   if(e.key==='ArrowLeft'&&!$('#next').hidden){e.preventDefault();goNext()}
