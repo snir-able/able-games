@@ -158,13 +158,15 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;paddin
 #cap{flex:1;min-width:0;text-align:center;color:#fff;font-weight:500;line-height:1.38;transition:opacity .3s;overflow:hidden;display:flex;align-items:center;justify-content:center}
 .sidebar #cap{text-align:right;align-items:flex-start;justify-content:flex-start;background:rgba(255,255,255,.08);border-radius:18px;padding:12px 14px;border:1px solid rgba(255,255,255,.1)}
 #cap span{display:block}
+/* captionOneLine (on in every game): a long caption is cut into consecutive one-line pieces (see capRender), so outside the side column it never wraps */
+#wrap:not(.sidebar) #cap span,#wrap.phone #cap span{white-space:nowrap}
 #cap.empty{opacity:0}#cap.off{visibility:hidden}
 #tools{display:flex;gap:8px;flex:none}
 /* standing tablet or phone: the caption gets its own full-width line above the tools */
 #wrap.port:not(.sidebar) #bar{flex-wrap:wrap;justify-content:center;align-content:flex-start;row-gap:8px}#wrap.port:not(.sidebar) #cap{flex:1 0 100%;order:-1}#wrap.port:not(.sidebar) #tools{margin-right:auto}
 /* phone on its side: tools in one thin column, the caption as a strip over the bottom of the game */
 #wrap.phone #tools{grid-template-columns:1fr;gap:8px}#wrap.phone #bEdit{order:3}
-#wrap.phone #cap{position:fixed;z-index:30;max-height:3.4em;padding:4px 14px;border-radius:14px;background:rgba(14,52,80,.8);border:0;text-align:center;align-items:center;justify-content:center;pointer-events:none}
+#wrap.phone #cap{position:fixed;z-index:30;max-height:2.2em;padding:4px 14px;border-radius:14px;background:rgba(14,52,80,.8);border:0;text-align:center;align-items:center;justify-content:center;pointer-events:none}
 #wrap.phone #cap.empty{opacity:0}
 /* --cap-top (set in fit) = where the caption strip begins, in stage units. What the child presses or reads stays above it.
    The end buttons sit just over the strip and are never shorter than a finger (40px on the screen) */
@@ -202,16 +204,16 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;paddin
 .paused #pausedNote{display:grid}
 #pausedNote button{width:170px;height:170px;border-radius:50%;background:var(--btn);box-shadow:0 0 0 10px #fff,0 18px 40px rgba(26,74,122,.35);display:grid;place-items:center}
 #pausedNote svg{width:64px;height:68px;fill:#fff;margin-right:-10px}
-/* EMBED (?embed=1, off by default): the game inside the ABLE site. No stop/settings buttons under the game; the captions sit under the stage, centred to its width;
+/* EMBED (default on since 2026-12-20; ?embed=0 turns it off): the game inside the ABLE site. No stop/settings buttons under the game; the captions sit under the stage, centred to its width;
    an arrow tab on the left edge of the stage opens a side menu (the game stops while it is open). Without the parameter none of this exists. */
 html.embed #tools{display:none}
 html.embed body{background:transparent}html.embed #box{box-shadow:none;border-radius:0}
 html.embed #wrap.sidebar{gap:0}
 #sideTab,#sideMenu,#sideDim{display:none}
-html.embed #sideTab,html.embed #sideMenu,html.embed #sideDim{display:block}
+html.embed #sideTab,html.embed #sideMenu,html.embed #sideDim{display:block}html.embed #sideMenu{display:grid}   /* grid, so the gap between the rows works (block ignored it) */
 #sideDim{position:absolute;inset:0;z-index:33;background:rgba(10,32,50,.4);opacity:0;visibility:hidden;transition:opacity .28s ease,visibility 0s .28s}
 .sm-open #sideDim{opacity:1;visibility:visible;transition:opacity .28s ease}
-#sideMenu{position:absolute;left:0;top:50%;translate:0 -50%;z-index:34;width:var(--smw,220px);padding:10px;display:grid;gap:6px;background:#fff;border-radius:0 22px 22px 0;
+#sideMenu{position:absolute;left:0;top:50%;translate:0 -50%;z-index:34;width:var(--smw,220px);padding:18px 14px;display:grid;gap:18px;background:#fff;border-radius:0 22px 22px 0;
   box-shadow:0 14px 34px rgba(0,30,50,.38);transform:translateX(-102%);visibility:hidden;transition:transform .28s var(--ease),visibility 0s .28s}
 .sm-open #sideMenu{transform:none;visibility:visible;transition:transform .28s var(--ease)}
 #sideMenu .smi{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;padding:0 12px;border-radius:12px;background:#EDF4F8;color:var(--ink);font-weight:700;font-size:18px;line-height:1.1;text-align:right}
@@ -225,8 +227,10 @@ html.embed #sideTab,html.embed #sideMenu,html.embed #sideDim{display:block}
 #sideTab:hover,#sideMenu .smi:hover{filter:brightness(.97)}
 #sideTab:focus-visible,#sideMenu .smi:focus-visible{outline:4px solid var(--coral-deep);outline-offset:-6px;border-radius:12px}
 #sideTab:focus-visible{border-radius:0 18px 18px 0}
-#sideMenu .smi[hidden]{display:none}#sideMenu .smt{padding:4px 12px 2px;font-weight:800;font-size:15px;color:#4A5A66}
-@media (max-height:500px){#sideMenu .smi{min-height:44px;font-size:16px}#sideMenu{gap:4px;padding:8px}}
+#sideMenu .smi[hidden]{display:none}#sideMenu .smt{padding:4px 12px 4px;font-weight:800;font-size:15px;color:#4A5A66}
+/* spacing between the rows (Snir, 2026-12-21). Phone on its side and a narrow tablet held upright (the stage is short there): smaller rows and gaps, so the whole list fits */
+@media (max-height:500px),(orientation:portrait) and (max-width:820px){#sideMenu .smi{min-height:44px;font-size:16px}#sideMenu{gap:10px;padding:12px 10px}}
+@media (max-height:340px){#sideMenu{gap:6px;padding:8px 10px}}
 .sm-open #pausedNote{display:none!important}
 .calm #sideMenu,.calm #sideTab,.calm #sideTab svg,.calm #sideDim{transition-duration:0s!important}
 @media (prefers-reduced-motion:reduce){#sideMenu,#sideTab,#sideTab svg,#sideDim{transition-duration:0s!important}}
@@ -579,7 +583,7 @@ html.embed #sideTab,html.embed #sideMenu,html.embed #sideDim{display:block}
 <script>
 /* which game to play: index.html?game=<folder in games/>; no parameter = the template */
 var GAME_ID=(new URLSearchParams(location.search).get('game')||'_template').replace(/[^\w-]/g,'');
-var EMBED=new URLSearchParams(location.search).get('embed')==='1';   // ?embed=1: the game inside the site (see "EMBED" in the css). Off = nothing changes
+var EMBED=new URLSearchParams(location.search).get('embed')!=='0';   // the "on the site" layout is the default for every game (Snir, 2026-12-20, also for direct links); ?embed=0 = the old bottom bar (see "EMBED" in the css)
 if(EMBED)document.documentElement.classList.add('embed');
 document.write('<script src="../games/'+GAME_ID+'/game.js"><\/script>');
 </script>
@@ -690,8 +694,34 @@ let job={id:0,tracks:new Set(),nodes:new Set(),voice:0,voiceEnd:-9,last:null};
    stay on for ever. Waiting for the child is not part of it. While it is on, "hear again" rests: pressing it would cut the story off. */
 let soonT=0;const soon=s=>{soonT=performance.now()+s*1000}, storyOn=()=>busy()||performance.now()<soonT;
 let capTimer=0,capSrc='';
-function setCap(t,src){clearTimeout(capTimer);if(src!==undefined)capSrc=src||'';t=t||(capSrc&&store.get('cap:'+capSrc,''))||'';
-  capT.textContent=t;cap.classList.toggle('empty',!t&&!(EDIT&&capSrc));capT.dataset.ph=EDIT&&capSrc&&!t?'כאן כותבים את הכתובית של המשפט הזה…':'';if(t)fitCap()}
+/* captionOneLine (on in every game, GAME.captionOneLine:false turns it off in one): outside the side column a caption is one line. A sentence that does not fit is cut at
+   sentence ends, then commas, then words, into pieces that each fit; the pieces follow one another over the length of the voice clip (by their share of the letters).
+   The clock is the audio clock, so "pause" holds the caption too. Coming back to a finished slide (still) shows the last piece. Editing mode keeps the whole text. */
+let capFull='',capStart=0,capDur=3,capStill=false,capSegs=[],capIdx=-1,capTick=0;
+const capMeasure=document.createElement('canvas').getContext('2d');
+function capCut(t,avail,w){
+  if(w(t)<=avail)return [t];
+  const parts=(s,re)=>s.match(re)||[s], out=[];
+  const fit=(p,lvl)=>{p=p.trim();if(!p)return;if(w(p)<=avail){out.push(p);return}
+    if(lvl===0){const q=parts(p,/[^.!?:;]+[.!?:;]*\s*/g);if(q.length>1){q.forEach(x=>fit(x,1));return}lvl=1}
+    if(lvl===1){const q=parts(p,/[^,،]+[,،]?\s*/g);if(q.length>1){q.forEach(x=>fit(x,2));return}}
+    const ws=p.split(/\s+/);let c='';ws.forEach(x=>{const n=c?c+' '+x:x;if(c&&w(n)>avail){out.push(c);c=x}else c=n});c&&out.push(c)};
+  fit(t,0);
+  // glue neighbouring pieces back together while the line still holds them
+  const res=[];out.forEach(p=>{const l=res.length-1;if(l>=0&&w(res[l]+' '+p)<=avail)res[l]+=' '+p;else res.push(p)});return res}
+function capShow(){let i=capSegs.length-1;
+  if(!capStill&&capSegs.length>1){const tot=capSegs.reduce((a,s)=>a+s.length,0),el=Math.max(0,now()-capStart),f=Math.min(1,el/Math.max(.5,capDur));let acc=0;i=0;
+    for(let k=0;k<capSegs.length;k++){acc+=capSegs[k].length;if(f*tot<acc||k===capSegs.length-1){i=k;break}}}
+  if(i!==capIdx){capIdx=i;capT.textContent=capSegs[i]||''}}
+function capRender(){clearInterval(capTick);capTick=0;capIdx=-1;
+  if(!capFull){capSegs=[];capT.textContent='';return}
+  let avail=0;const one=(GAME.captionOneLine??true)&&!EDIT&&(wrap.classList.contains('phone')||!wrap.classList.contains('sidebar'));
+  if(one){const cs=getComputedStyle(cap);capMeasure.font=`${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;avail=cap.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight)-8}
+  capSegs=one&&avail>80?capCut(capFull,avail,s=>capMeasure.measureText(s).width):[capFull];
+  capShow();if(capSegs.length>1&&!capStill)capTick=setInterval(capShow,100)}
+function setCap(t,src,still){clearTimeout(capTimer);if(src!==undefined)capSrc=src||'';t=t||(capSrc&&store.get('cap:'+capSrc,''))||'';
+  const b=capSrc&&READY.get(capSrc);capFull=t;capStart=now();capStill=!!still;capDur=(b&&isFinite(b.duration)?b.duration:Math.max(1,t.length*.07));
+  cap.classList.toggle('empty',!t&&!(EDIT&&capSrc));capT.dataset.ph=EDIT&&capSrc&&!t?'כאן כותבים את הכתובית של המשפט הזה…':'';if(t)fitCap();else capRender()}
 function stopAll(keepName){job.id++;if(performance.now()<soonT)voiceT=performance.now();soonT=0;job.tracks.clear();job.nodes.forEach(n=>{if(keepName&&n._hover)return;n.onended=null;try{n.stop()}catch(e){}job.nodes.delete(n)});/* keepName: a name being said on hover may finish */if(job.voice>0)voiceT=performance.now();job.voice=0;job.voiceEnd=-9;if(!EDIT)setCap('','');duck();talkState()}
 function playNode(src,dest,onEnd,off=0){if(FILE)return playEl(src,dest,onEnd,off);const b=READY.get(src);if(!b){onEnd&&onEnd();return null}
   const n=ctx.createBufferSource();n.buffer=b;if(dest===gVoice&&VOICE_FADE>0){const g=ctx.createGain();g.connect(dest);n.connect(g);n._g=g}else n.connect(dest);n.onended=()=>{job.nodes.delete(n);onEnd&&onEnd()};job.nodes.add(n);const o=Math.min(off,b.duration*.5),over=now()+b.duration-o+SLACK;n.stuck=()=>now()>over;n.start(0,o);fadeEnd(n,now()+b.duration-o);return n}
@@ -752,7 +782,7 @@ function setNav({back=true,next=false}={}){const t=GAME.slides[state.i].type;if(
   const n=$('#next'),was=n.hidden;n.hidden=!next;if(was&&next&&cur){n.classList.remove('arrive');   // coming back to a finished slide (REVISIT, or cur.quiet for its later steps): the arrow is simply there, no jump and no chime
     if(!(REVISIT||cur.quiet)){void n.offsetWidth;n.classList.add('arrive');setTimeout(()=>n.classList.remove('arrive'),1200);UI.arrive()}}}
 const voices=evs=>(evs||[]).filter(e=>e.a&&!e.fx);
-const lastCap=evs=>{const v=voices(evs).sort((a,b)=>(a.t||0)-(b.t||0)),l=v[v.length-1];job.last=v;l&&setCap(l.text,l.a)};   // coming back to a moment of the story: its last caption stays on screen
+const lastCap=evs=>{const v=voices(evs).sort((a,b)=>(a.t||0)-(b.t||0)),l=v[v.length-1];job.last=v;l&&setCap(l.text,l.a,true)};   // coming back to a moment of the story: its last caption stays on screen
 let REVISIT=0;   // set while a slide is shown in its finished state (going back / edit skip): no automatic moving on
 function done(){state.done[state.i]=1;const s=GAME.slides[state.i],i=state.i,c=cur,au=s.auto&&!REVISIT;
   setNav({next:!au});   // a slide that moves on by itself doesn't flash the Next button first
@@ -1350,10 +1380,11 @@ function fit(){
   const phone=EMBED||(H<520&&W>H*1.25);   // embed: always the 'game fills the frame, caption on the game' layout
   wrap.classList.toggle('phone',phone);
   const emb=EMBED&&!phone;   // in the site, not a phone on its side: caption under the stage, centred to it, bigger; nothing beside it
-  const fs=Math.round(Math.max(tight<560?17:15,Math.min(24,tight*.04)));
+  const fs=Math.round(Math.max(tight<560?16:15,Math.min(20,tight*.033)));   // caption size (was 17|15 up to 24 = tight*.04): smaller, one line at a time
   const port=H>W*1.1&&!phone&&!EMBED;wrap.classList.toggle('port',port);
   const efs=Math.round(Math.max(19,Math.min(32,tight*.034)));   // embed caption size (bigger than the normal bar)
-  const barH=emb?(state.caps?Math.round(efs*1.38*2+6):0):Math.round(fs*1.38*2+14)+(port?56:0);   // embed: captions off = no strip, the stage grows
+  const tsz=port?44:Math.min(50,Math.max(40,Math.round(fs*1.38*2+14)*.72));   // height of the two buttons under the game (same values as before the caption shrank)
+  const barH=emb?(state.caps?Math.round(efs*1.38*2+6):0):Math.max(Math.round(fs*1.38+14),port?0:tsz)+(port?56:0);   // one caption line; embed: captions off = no strip, the stage grows
   const sb=emb?Math.min((W-8)/1280,(H-barH-(barH?8:0)-8)/720):Math.min((W-16)/1280,(H-barH-24)/720);
   const colW=phone?(EMBED?0:56):Math.round(Math.max(150,Math.min(250,W*.2)));
   const ss=Math.min((W-colW-(phone?(EMBED?0:20):32))/1280,(H-(phone?(EMBED?0:12):20))/720);
@@ -1361,14 +1392,14 @@ function fit(){
   SCALE=side?ss:sb;const SW=Math.round(1280*SCALE),SH=Math.round(720*SCALE);
   box.style.width=SW+'px';box.style.height=SH+'px';box.style.borderRadius=EMBED?'0':Math.max(10,Math.min(22,SW*.018))+'px';stage.style.transform=`scale(${SCALE})`;box.style.setProperty('--smw',Math.round(Math.max(200,Math.min(240,SW*.2)))+'px');
   stage.style.setProperty('--s',SCALE);   // lets the small buttons keep a finger-sized minimum on small screens
-  bar.style.setProperty('--tsz',(port?44:Math.min(50,Math.max(40,barH*.72)))+'px');   // height of the two buttons under the game (beside the game: see the css)
+  bar.style.setProperty('--tsz',tsz+'px');   // height of the two buttons under the game (beside the game: see the css)
   if(phone){bar.style.width=colW+'px';bar.style.height=SH+'px';
-    // the caption always lies on the bottom of the game (never in the middle), between Next and Back, two lines at most. Cards move up over it (liftCards)
-    cap.dataset.fs=(EMBED?Math.max(18,SW*.032):Math.max(16,Math.min(18,SH/18.5)))+'px';const r=box.getBoundingClientRect();cap.style.bottom=(innerHeight-r.bottom+4)+'px';
+    // the caption always lies on the bottom of the game (never in the middle), between Next and Back, one line (cut into pieces by capRender). Cards move up over it (liftCards)
+    cap.dataset.fs=(EMBED?Math.max(15,SW*.026):Math.max(15,Math.min(16,SH/22)))+'px';const r=box.getBoundingClientRect();cap.style.bottom=(innerHeight-r.bottom+4)+'px';
     if(EMBED&&!state.caps){CAPTOP=0;stage.style.removeProperty('--cap-top')}   // embed, captions off: nothing to keep clear
-    else{CAPTOP=720-(4+8+2*1.38*parseFloat(cap.dataset.fs))/SCALE;stage.style.setProperty('--cap-top',CAPTOP+'px');capSide()}}
+    else{CAPTOP=720-(4+8+1.38*parseFloat(cap.dataset.fs))/SCALE;stage.style.setProperty('--cap-top',CAPTOP+'px');capSide()}}
   else{CAPTOP=0;stage.style.removeProperty('--cap-top');cap.style.left=cap.style.width=cap.style.bottom='';
-    if(side){bar.style.width=colW+'px';bar.style.height=SH+'px';cap.style.fontSize=Math.max(14,Math.min(21,colW/10.5))+'px'}
+    if(side){bar.style.width=colW+'px';bar.style.height=SH+'px';cap.style.fontSize=Math.max(14,Math.min(18,colW/12))+'px'}
     else{bar.style.width=SW+'px';bar.style.height=barH+'px';cap.style.fontSize=(emb?efs:fs)+'px'}}
   bar.style.display=emb&&!barH?'none':'';
   if(!phone)cap.dataset.fs=cap.style.fontSize;liftCards();fitCap();
@@ -1384,7 +1415,7 @@ function liftCards(el=cur&&cur.el){const cs=el?[...el.querySelectorAll('.emo')]:
   let lim=CAPTOP?CAPTOP-10:1e4;
   rows.reverse().forEach(q=>{const bot=Math.max(...q.map(c=>y0(c)+c.offsetHeight)),up=Math.max(0,bot-lim),top=Math.min(...q.map(y0));
     q.forEach(c=>c.style.top=Math.max(8,y0(c)-up)+'px');lim=CAPTOP?top-up-14:1e4})}
-function fitCap(){if(CAPTOP)capSide();cap.style.fontSize=cap.dataset.fs||'';if(!capT.textContent.trim())return;let f=parseFloat(cap.style.fontSize),k=0;const ph=wrap.classList.contains('phone'),sbr=wrap.classList.contains('sidebar');
+function fitCap(){if(CAPTOP)capSide();cap.style.fontSize=cap.dataset.fs||'';capRender();if(!capT.textContent.trim())return;let f=parseFloat(cap.style.fontSize),k=0;const ph=wrap.classList.contains('phone'),sbr=wrap.classList.contains('sidebar');
   const lim=()=>ph?f*1.38*2+3:cap.clientHeight-(sbr?24:0)+1;while(k++<6&&capT.offsetHeight>lim()){f*=.92;cap.style.fontSize=f+'px'}}
 let blockedPause=false;function upright(){const b=matchMedia('(orientation:portrait) and (max-width:600px)').matches;
   if(b&&!state.paused&&cur){blockedPause=true;setPause(true)}else if(!b&&blockedPause){blockedPause=false;setPause(false)}}
