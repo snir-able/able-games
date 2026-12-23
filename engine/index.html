@@ -195,6 +195,8 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;paddin
 @media (orientation:portrait) and (max-width:820px){#rotate{display:flex;align-items:center;gap:10px;font-weight:700;font-size:17px;color:#fff;opacity:.8}
  #rotate svg{width:34px;stroke:#fff;stroke-width:3;fill:none;stroke-linecap:round;stroke-linejoin:round}}
 #rotate span{display:none}
+/* standing tablet (601-820) with the game beside the column (the site layout, default since 2026-12-20): the small hint sat in the same row as the stage, pushed it 53px right and cut its right edge (iPad 768x1024). Not shown there (Snir, 2026-12-22) */
+@media (orientation:portrait) and (min-width:600.1px) and (max-width:820px){#wrap.sidebar #rotate{display:none}}
 /* phones held upright: no play at all, only a clear "turn it" screen */
 @media (orientation:portrait) and (max-width:600px){#rotate{position:fixed;inset:0;z-index:200;opacity:1;flex-direction:column;justify-content:center;gap:16px;text-align:center;padding:24px;
    background:linear-gradient(#1B4A72,#12304F);font-size:28px}#rotate svg{width:96px;animation:rot 2.4s ease-in-out infinite}#rotate span{display:block;font-size:18px;font-weight:500;opacity:.85}}
@@ -289,7 +291,7 @@ html.embed #sideTab,html.embed #sideMenu,html.embed #sideDim{display:block}html.
 .ch .lbl{color:var(--ink);border:2px solid var(--line)}
 .ch.in:not(.sel):hover .card{border-color:var(--edge);box-shadow:0 7px 0 var(--edge),0 14px 24px rgba(16,72,98,.2)}
 .ch.sel .card{background:var(--coral-soft);border:3px solid var(--coral);box-shadow:0 5px 0 #FFC9C3,0 10px 20px rgba(16,72,98,.12)}
-.ch.sel .lbl{color:var(--coral-deep);border-color:#FFC9C3}
+.ch.sel .lbl{color:#E44D42;border-color:#FFC9C3}   /* selected name: coral-deep darkened for 3:1+ (3.86:1 on white, 3.39:1 on coral-soft) — 2026-12-22 */
 .ch.dim{opacity:.5}.ch.dim .lbl{color:#c9cfd2;border-color:#e3e7e9}
 .locked .ch,.locked .emo{cursor:default}
 /* the "chosen" check — selection is never shown by colour alone */
@@ -401,7 +403,7 @@ html.embed #sideTab,html.embed #sideMenu,html.embed #sideDim{display:block}html.
 .emo{border:2.5px solid var(--line);border-radius:var(--r-card);box-shadow:var(--press)}
 .emo.in:hover{border-color:var(--edge);box-shadow:var(--press-up)}
 .emo.sel{border:3px solid var(--coral);box-shadow:var(--chosen);background:var(--coral-soft)}
-.emo.sel b{color:var(--coral-deep)}
+.emo.sel b{color:#E44D42}   /* was coral-deep #E8665D = 2.84:1 on coral-soft; now 3.39:1 (accessibility 4) — 2026-12-22 */
 .item{border-radius:var(--r-tile);border:2.5px solid var(--line);box-shadow:var(--press)}
 .item:not(.done):hover{box-shadow:var(--press-up)}
 .item.picked{border-color:var(--coral);box-shadow:var(--chosen),0 0 0 6px rgba(255,138,128,.25)}
@@ -1019,10 +1021,16 @@ const R={
       <div class="op-grp f" style="--d:1.3s${s.board?`;left:${OB[0]+2}px;top:${OB[1]-3}px;width:${OB[2]-2}px;height:${OB[3]-3}px`:''}"><img src="${I(s.titleIcon||'house')}" alt=""${s.iconSize?` style="width:auto;height:auto;max-width:${s.iconSize}px;max-height:${s.iconSize}px"`:''}><div class="op-title">${esc(s.title)}</div></div>
       <button class="prim op-btn f up" inert style="--d:.9s">${PLAY}מתחילים</button>`);
     const btn=el.querySelector('.op-btn');
-    nameHover(btn,()=>hoverSound(s.hoverStart));
-    btn.onclick=()=>{if(state.unlocked){go(state.i+1);return}
-      unlock();btn.classList.add('busy');btn.setAttribute('aria-disabled','true');btn.onclick=null;
-      run(nar(s)).then(ok=>{if(ok&&cur&&cur.el===el)setTimeout(()=>go(state.i+1),350)})};
+    nameHover(btn,()=>hoverSound(s.hoverStart));btn.onpointerenter=e=>{e.pointerType==='mouse'&&hoverSound(s.hoverStart)};   // a finger's first touch also "enters": the tap below says the name, once
+    // touch or pen (iPad, phone): no hover there, so a tap on the button says its name ("מתחילים", s.hoverStart) first, and only then goes on as before.
+    // Mouse and keyboard: unchanged. A second tap while the name is said does nothing (Snir, 2026-12-21)
+    let saying=false;const touchy=()=>!!s.hoverStart&&(lastPointer==='touch'||lastPointer==='pen'),sayStart=()=>run([{t:0,a:s.hoverStart,fx:1}]);
+    btn.onclick=()=>{if(saying)return;
+      if(state.unlocked){if(!touchy()){go(state.i+1);return}
+        saying=true;btn.setAttribute('aria-disabled','true');stopAll();
+        sayStart().then(ok=>{if(ok&&cur&&cur.el===el){go(state.i+1);return}saying=false;btn.removeAttribute('aria-disabled')});return}
+      const say=touchy();unlock();btn.classList.add('busy');btn.setAttribute('aria-disabled','true');btn.onclick=null;
+      (say?sayStart():Promise.resolve(true)).then(ok=>ok&&cur&&cur.el===el&&run(nar(s))).then(ok=>{if(ok&&cur&&cur.el===el)setTimeout(()=>go(state.i+1),350)})};
     return {el,talk:false,start(){setNav({back:false});el.querySelectorAll('.f:not(.op-btn)').forEach(show);
         if(state.unlocked){setTimeout(()=>show(btn),2200);run(nar(s));return}
         btn.disabled=true;READY_ALL.then(()=>{btn.disabled=false;show(btn)});
@@ -1319,7 +1327,9 @@ function preload(i){slideAudio(i).forEach(load);const s=GAME.slides[i];if(!s)ret
 function decodeImgs(el){return Promise.race([Promise.all([...el.querySelectorAll('img')].map(im=>im.decode?im.decode().catch(()=>{}):Promise.resolve())),new Promise(r=>setTimeout(r,1500))])}
 function go(i){
   if(!FIGS_OK){FIGREADY.then(()=>go(i));return}   // the game's own character pictures are still being measured
-  if(i<0||i>=GAME.slides.length)return;const t=performance.now();if(t-lastGo<650)return;lastGo=t;   // no double-tap skipping
+  if(i<0||i>=GAME.slides.length)return;const t=performance.now();if(t-lastGo<650)return;   // no double-tap skipping
+  if(cur&&!cur.el.classList.contains('on')&&t-lastGo<4000)return;   // the slide asked for is still loading: a second press on the old slide (e.g. "מתחילים" on a busy computer) must not skip it (2026-12-21)
+  lastGo=t;
   unhold();stopAll();setCap('','');cur&&cur.leave&&cur.leave();job.last=null;state.fly&&state.fly.cancel();
   const s=GAME.slides[i],next=R[s.type](s),old=cur;state.i=i;cur=next;if(wrap.classList.contains('phone'))fit();
   // a Back button that is already on screen stays as it is: never hidden and brought back (Snir, 2026-12-17). It goes only where there is nowhere to go back to
@@ -1390,7 +1400,7 @@ function fit(){
   const ss=Math.min((W-colW-(phone?(EMBED?0:20):32))/1280,(H-(phone?(EMBED?0:12):20))/720);
   const side=phone||(!EMBED&&ss>sb*1.06);wrap.classList.toggle('sidebar',side);
   SCALE=side?ss:sb;const SW=Math.round(1280*SCALE),SH=Math.round(720*SCALE);
-  box.style.width=SW+'px';box.style.height=SH+'px';box.style.borderRadius=EMBED?'0':Math.max(10,Math.min(22,SW*.018))+'px';stage.style.transform=`scale(${SCALE})`;box.style.setProperty('--smw',Math.round(Math.max(200,Math.min(240,SW*.2)))+'px');
+  box.style.width=SW+'px';box.style.height=SH+'px';box.style.borderRadius=EMBED?'0':Math.max(10,Math.min(22,SW*.018))+'px';stage.style.transform=`scale(${SCALE})`;box.style.setProperty('--smw',Math.round(Math.max(220,Math.min(240,SW*.2)))+'px');
   stage.style.setProperty('--s',SCALE);   // lets the small buttons keep a finger-sized minimum on small screens
   bar.style.setProperty('--tsz',tsz+'px');   // height of the two buttons under the game (beside the game: see the css)
   if(phone){bar.style.width=colW+'px';bar.style.height=SH+'px';
