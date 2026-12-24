@@ -170,7 +170,7 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;paddin
 #wrap.phone #cap.empty{opacity:0}
 /* --cap-top (set in fit) = where the caption strip begins, in stage units. What the child presses or reads stays above it.
    The end buttons sit just over the strip and are never shorter than a finger (40px on the screen) */
-#wrap.phone .fin.mapfin,#wrap.phone .mapagain{height:max(72px,calc(40px / var(--s,1)));top:calc(var(--cap-top,720px) - 12px - max(72px,calc(40px / var(--s,1))))}
+#wrap.phone .fin.mapfin,#wrap.phone .mapagain{height:max(72px,calc(40px / var(--s,1)));top:calc(var(--cap-top,680px) - 12px - max(72px,calc(40px / var(--s,1))))}
 .sidebar #tools{display:grid;grid-template-columns:1fr 1fr}
 /* two buttons outside the game, picture + word: stop (always one press) and settings. Settings opens a list of three rows over the game; the game
    keeps its size and keeps playing */
@@ -915,6 +915,14 @@ function lateTitle(el){const tab=el.querySelector('.tab.hang'),im=tab&&tab.query
   const again=()=>{if(!tab.isConnected)return;b.classList.remove('two');b.style.fontSize=fs0;fitTitle(el);clayBoard(tab)};
   if(im&&!im.complete)im.addEventListener('load',again,{once:true});
   if(document.fonts&&document.fonts.status==='loading')document.fonts.ready.then(again)}
+// "הצלחנו!" on the curved ribbon: every letter is its own <text>, put on the curve from right to left by its measured width.
+// Never a Hebrew <textPath>: WebKit (every browser on iPhone and iPad) lays it out from left to right, so the word comes out backwards (2026-12-24)
+function arcText(el){const p=el.querySelector('.rb-p'),T=[...el.querySelectorAll('.rb-t text')];if(!p||!T.length)return;
+  const lay=()=>{if(!p.isConnected)return;const W=T.map(t=>t.getComputedTextLength()),L=p.getTotalLength();let x=L/2+W.reduce((a,b)=>a+b,0)/2;
+    T.forEach((t,i)=>{const m=x-W[i]/2,q=p.getPointAtLength(m),a=p.getPointAtLength(m-1),b=p.getPointAtLength(m+1);x-=W[i];
+      t.setAttribute('transform',`translate(${q.x.toFixed(2)} ${q.y.toFixed(2)}) rotate(${(Math.atan2(b.y-a.y,b.x-a.x)*180/Math.PI).toFixed(2)})`)})};
+  lay();
+  if(document.fonts&&document.fonts.load)document.fonts.load('700 76px Rubik','הצלחנו!').then(lay).catch(()=>{})}   // the font arrived late: measure again
 const talkTitle=el=>show(el.querySelector('.tt'));   // the title simply appears in its place
 function fitSignTitle(el){const t=el.querySelector('.sgt');if(!t)return;const b=t.querySelector('b'),im=t.querySelector('img');let f=40;b.style.fontSize=f+'px';
   while(b.scrollWidth+im.offsetWidth+12+28>t.clientWidth&&f>22){f-=2;b.style.fontSize=f+'px'}}
@@ -1263,7 +1271,7 @@ const R={
           <path d="M70 152 L112 178 L112 150 Z" fill="#A9433A"/><path d="M570 152 L528 178 L528 150 Z" fill="#A9433A"/>
           <path d="M70 46 Q320 14 570 46 L570 152 Q320 120 70 152 Z" fill="url(#rbF)"/>
           <path d="M78 58 Q320 27 562 58" fill="none" stroke="rgba(255,255,255,.45)" stroke-width="3" stroke-linecap="round"/>
-          <path d="M78 140 Q320 109 562 140" fill="none" stroke="rgba(150,40,30,.18)" stroke-width="2"/></g><path id="rbP" d="M70 99 Q320 67 570 99" fill="none"/><text class="rb-t" dominant-baseline="central" dy="2"><textPath href="#rbP" startOffset="50%" text-anchor="middle">הצלחנו!</textPath></text></svg>
+          <path d="M78 140 Q320 109 562 140" fill="none" stroke="rgba(150,40,30,.18)" stroke-width="2"/></g><path class="rb-p" d="M70 99 Q320 67 570 99" fill="none"/><g class="rb-t" aria-hidden="true">${[...'הצלחנו!'].map(c=>`<text dominant-baseline="central" text-anchor="middle" y="2">${c}</text>`).join('')}</g></svg>
         </div>
       <img class="abs f" src="${I('podium')}" alt="" style="${at(383-165,612,330,92)};--d:1s">
       <div class="abs f" style="${(b=>at(b.x,b.y,b.w,b.h))(place(CH().jump,383,646))};--d:1.2s"><div class="float" style="width:100%;height:100%"><img class="fig char" src="${FI(CH().jump)}" alt="${CH().name} ${fem()?'קופצת':'קופץ'} משמחה" style="width:100%;height:100%;object-fit:contain"></div></div>`);
@@ -1304,6 +1312,14 @@ const R={
   }
 };
 
+/* GAME.types (off: a game without it is untouched): a game that is not a regular story (site-intro) brings slide types of its own, written in its game.js:
+   types:{name:(s,api)=>({el,start,finish,leave…})} — the same kind of object as the types above. A name that already exists replaces it in that game only, and
+   api.base[name] is the engine's own version to build on. api = the helpers above, nothing else changes. */
+if(GAME.types){const api={base:{...R},$,h,at,esc,I,A,title,show,talkTitle,sign,signStop,place,FI,bgOf,settle,HAND,hint,dnd,cheer,confetti,arcText,run,stopAll,load,soon,done,lastCap,voices,setCap,hud,earn,drop,ctx,
+    setNav,talkState,nudge,wake,focusQuiet,buzz,UI,unlock,hoverSound,job,state,restart,goNext:()=>goNext(),hold:()=>hold(cur),go:i=>{lastGo=-1e9;go(i)},ready:()=>READY_ALL,pointer:()=>lastPointer,
+    get cur(){return cur},get revisit(){return !!REVISIT}};
+  for(const k in GAME.types)R[k]=s=>GAME.types[k](s,api)}
+
 /* ================= flow ================= */
 let cur=null,lastGo=-1e9;
 /* LOCK: HOLD = the slide whose instruction is being spoken. Everything in the slide stays on screen and can be reached (aria-disabled), but a press, a drag
@@ -1336,7 +1352,7 @@ function go(i){
   setNav({back:!$('#back').hidden&&!['opening','anchor','end'].includes(s.type),next:false});if(next.talk===false)talkBtn.hidden=true;   // the hear-again button, like Back, stays on screen while the next slide loads (Snir, 2026-12-17)
   if(s.water){const bg=next.el.querySelector('img.bg');bg&&bg.insertAdjacentHTML('afterend',waterHtml(s.water))}
   next.el.setAttribute('aria-hidden','false');scenes.appendChild(next.el);liftCards(next.el);preload(i);preload(i+1);
-  Promise.all([decodeImgs(next.el),document.fonts?Promise.race([document.fonts.ready,new Promise(r=>setTimeout(r,1200))]):0]).then(()=>{if(cur!==next)return;fitTitle(next.el);fitOp(next.el);drawShapes(next.el);lateTitle(next.el);
+  Promise.all([decodeImgs(next.el),document.fonts?Promise.race([document.fonts.ready,new Promise(r=>setTimeout(r,1200))]):0]).then(()=>{if(cur!==next)return;fitTitle(next.el);fitOp(next.el);drawShapes(next.el);arcText(next.el);lateTitle(next.el);
     if(s.type!=='end'&&state.music)musicOn();
     const revisit=next.finish&&(state.done[i]||state.placed[i]||(s.type==='emotions'&&!s.title&&state.emotion)||(s.type==='choose'&&state.char));   // a character is already chosen (also after "play again"): the choice slide is never run again
     if(revisit&&s.type==='choose')next.el.style.transition='none';   // back at the character choice: the slide is simply there, as it was after the choice (no fade-in either)

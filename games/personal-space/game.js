@@ -7,7 +7,7 @@
 window.ABLE_GAME=({A,I,E_,GA,GE,GI})=>{
 
 /* ---------- קריינות משתנה: טבלת מיפוי אחת ----------
-   games/personal-space/assets/audio/trimmed/NN.mp3 — 01 כותרת לשניהם, 02–33 אופק, 34–66 אלה. נוספו: 67 אופק, 68 אלה, 69 אופק, 70 אלה, 71 אופק, 72 אלה, 73–76 אופק (אמא, אבא), 77–80 אלה.
+   games/personal-space/assets/audio/trimmed/NN.mp3 — 01 כותרת לשניהם, 02–33 אופק, 34–66 אלה. נוספו: 67 אופק, 68 אלה, 69 אופק, 70 אלה, 71 אופק, 72 אלה, 73–76 אופק (אמא, אבא), 77–80 אלה, 81–92 סבתא וסבא בנפרד (81, 83, 85, 87 = השמות בלי "ל", לא בשימוש), 93 אופק ו-94 אלה ("אופס" עם הנגיעה, במקום 08 ו-40).
    המיפוי נבדק מול תמלול (2026-12-12, reports/בדיקת-הקלטות), והכתוביות לפי מה שנאמר בהקלטה. תיקון = שינוי מספר כאן בלבד.     [אופק, אלה] */
 const CLIP={
   title:    [1, 1],   // 1  שומרים על המרחב האישי
@@ -18,7 +18,7 @@ const CLIP={
   joined:   [6, 38],  // 5  הצטרף/ה אליי... תוכלו להביא לנו ספר נוסף...
   dragBook: [67, 68], // 5  גררו את הספר אל ארנון / גאיה, או לחצו על הספר ואז על ארנון / גאיה
   thanks:   [7, 39],  // 5  תודה רבה! / תודה!
-  oops:     [8, 40],  // 6  אופס, ... הוא מנסה / ומנסה לגעת לי בבטן מתחת לחולצה
+  oops:     [93, 94], // 6  אופס, ... והוא נוגע / והיא נוגעת לי בבטן (שניר, 2026-12-24)
   maybe:    [9, 41],  // 6  אולי הוא/היא רק סקרן/ית... נכנס/נכנסת למרחב האישי שלי
   heart:    [10, 42], // 6  מתחיל להיות לי קצת חם, והבטן שלי מתכווצת
   emoQ:     [11, 43], // 8  איך לדעתכם אני מרגיש/ה, כשמישהו נכנס לי למרחב האישי? / נכנס למרחב האישי שלי?
@@ -39,7 +39,8 @@ const CLIP={
   nGannet:  [27, 60], aGannet:  [28, 61],   // 17 גננת
   nMom:     [73, 77], aMom:     [74, 78],   // 17 אמא (כרטיס נפרד מאבא, הערות 16 ו-24)
   nDad:     [75, 79], aDad:     [76, 80],   // 17 אבא
-  nGrand:   [31, 64], aGrand:   [71, 72],   // 17 סבתא וסבא (נוסח חדש, הערה 23)
+  nGrandma: [89, 91], aGrandma: [82, 86],   // 17 סבתא (כרטיס נפרד מסבא, שניר 2026-12-24; השם נאמר "לסבתא", כמו "לאמא")
+  nGrandpa: [90, 92], aGrandpa: [84, 88],   // 17 סבא
   everytime:[33, 66]  // 18 ומעכשיו, בכל פעם שתרגישו...
 };
 const V=(k,c)=>GA('trimmed/'+String(CLIP[k][c==='ella'?1:0]).padStart(2,'0')+'.mp3');
@@ -61,7 +62,7 @@ const PIC={
 const IMG=GI;
 /* טעינה מראש של התמונות (המנוע טוען מראש רק קול). בלי זה, במחשב או ברשת איטיים: דמות מופיעה באיחור (שקפים 6 ו-12),
    והתנוחה הקודמת נמתחת לרגע כי התיבה כבר במידות של התנוחה החדשה ("קוראת" -> "חוששת" בשקף 6). בעדיפות נמוכה, כדי לא לעכב את הקריינות */
-const PRE=[...[...Object.keys(PIC),'bg_library_v3','book','icon_private','stop_button','arnon_stand','arnon_book','lihi_stand','lihi_book','adult_grand_v2','adult_mom_v2','adult_dad_v2','adult_gannet','adult_teacher'].map(IMG),
+const PRE=[...[...Object.keys(PIC),'bg_library_v3','book','icon_private','stop_button','arnon_stand','arnon_book','lihi_stand','lihi_book','arnon_sit_touch','arnon_sit_touch_base','lihi_sit_touch','lihi_sit_touch_base','adult_grandma','adult_grandpa','adult_mom_v2','adult_dad_v2','adult_gannet','adult_teacher'].map(IMG),
   ...['ofek_jump','ella_jump','medal','podium','sign_stop','sign_listen','sign_act','icon_bulb','icon_exclaim','icon_calendar'].map(n=>'assets/img/'+n+'.webp')]
   .map(u=>{const i=document.createElement('img');i.fetchPriority='low';i.src=u;return i});
 const FRN={ofek:'arnon',ella:'lihi'};
@@ -92,7 +93,7 @@ KID=Math.round((CLOSE.kid-ZX0)/CLOSE_S);
 const ROOM_FEET=(CLOSE.feet-ZY0)/CLOSE_S, ZONE_X=590-Math.min(120,1050-KID);
 const WIDE={ofek:CLOSE.px.ofek/CLOSE_S,ella:CLOSE.px.ella/CLOSE_S};
 const STEP=34;                         // "צעד אחורה" של אופק/אלה (שקפים 10–11)
-const AWAY=40;                         // כמה החבר/ה זז/ה אחרי הבקשה: מעט ובעדינות
+const AWAY=40;                         // איפה החבר/ה נמצא/ת אחרי הבקשה: 40 שמאלה מ-CLOSE.friend. התנועה עצמה כ-95 (מהמקום הצמוד), ב-2.4 שניות
 
 /* המידות שהמנוע מצפה להן: [יחס, ראש, נעליים, מרכז]. המנוע קובע גובה גוף קבוע (BODY) וקו רצפה 702, ולכן מחשבים אחורה:
    איזה "ראש" ו"נעליים" יתנו בדיוק את הגובה ואת קו הנעליים שרוצים */
@@ -106,12 +107,19 @@ const FIGS=c=>({read:wide(c,'read'),look:wide(c,'look'),neutral:stand(c==='ella'
 
 /* החבר/ה: תמונה נמתחת לתיבה שלה, והתיבה לא משתנה לפי דמות. לכן תמיד שני פריטים, ארנון (לאופק) ואחריו גאיה (לאלה), וכל דמות מציגה רק את שלה (cue 'show:k') */
 const friendBox=(c,p,x)=>{const n=FRN[c]+'_'+p,d=dims(n),k=CLOSE.px[FRN[c]];return [x-d.cx*d.w*k,CLOSE.feet-d.feet*k,d.w*k,d.h*k].map(Math.round)};
-const FRIEND=(p,alt,to)=>['ofek','ella'].map(c=>({img:IMG(FRN[c]+'_'+p),box:friendBox(c,p,CLOSE.friend),...(to?{to:friendBox(c,p,to)}:{}),cue:1,pop:false,alt:alt[c]}));
+/* near (שניר, 2026-12-24): החבר/ה נשאר/ת צמוד/ה, בדיוק במקום של הנגיעה (CLOSE.friend + TOUCH_DX), ידיים על הברכיים, מ"כלי מעשי" ועד שמבקשים ממנו/ה להתרחק (שקף 11) */
+const FRIEND=(p,alt,to,near)=>['ofek','ella'].map(c=>({img:IMG(FRN[c]+'_'+p),box:friendBox(c,p,CLOSE.friend).map((v,i)=>near&&!i?v+TOUCH_DX[c]:v),...(to?{to:friendBox(c,p,to)}:{}),cue:1,pop:false,alt:alt[c]}));
+/* הנגיעה בבטן, מעל החולצה (שניר, 2026-12-24): רק ב"צפוף לי" (מ"אופס") וב"עוצרים". הצל על החולצה אפוי בקובץ, ולכן המקום קבוע ותלוי ב-CLOSE: שינוי ZOOM = לבנות מחדש (assets/_drafts/touch_export_v2.py).
+   שתי שכבות לכל חבר/ה: base = רק החלק של הגוף שאטום גם ב-sit_look וגם ב-sit_touch (כדי שהגוף לא יהיה שקוף לרגע בזמן שהזרוע מתחלפת), ומעליו התמונה המלאה.
+   TOUCH_DX = כמה החבר/ה מתקרב/ת לפני ההחלפה, כדי ש-sit_look ישב בדיוק על הנגיעה */
+const TOUCH_BOX=[259.35,231.73,592.43,477.84],TOUCH_DX={ofek:54.46,ella:51.7};
+const TOUCH=(n='')=>['ofek','ella'].map(c=>({img:IMG(FRN[c]+'_sit_touch'+n),box:TOUCH_BOX,cue:1,pop:false,alt:n?'':c==='ofek'?'ארנון יושב צמוד ונוגע לאופק בבטן, מעל החולצה':'גאיה יושבת צמוד ונוגעת לאלה בבטן, מעל החולצה'}));
+/* סדר השכבות (שניר, 2026-12-24): החבר/ה תמיד מעל אופק/אלה. פריט מאוחר ברשימה מצויר מעל הקודם, ולכן כל שכבה נוספת של אופק/אלה (READING, EYES) באה ברשימה לפני FRIEND ו-TOUCH */
 const K=f=>f?1:0;                      // מספר הפריט של החבר/ה של הדמות
 
 /* בחר "רגוע/ה" (כלל של שניר, 2026-12-16): העיניים עצומות, ורק אחרי שהסימן "מקשיבים" מופיע הן נפתחות, בפנים רגועות בלי חיוך.
    בשקף "כלי מעשי" הדמות עצמה כבר בתנוחה הפקוחה (calm = sit_neutral), ומעליה תמונת העיניים העצומות (sit_ragua, אותה תנוחה ואותה תיבה), שנמוגה עם cue 'scrub'
-   (לא hide: בחזרה לשקף המנוע מדלג על hide, והעיניים היו נעצמות שוב). כל דמות רואה רק את שלה, ורק כשנבחר "רגוע" (ה-css למטה). פריטים 3 (אופק) ו-4 (אלה) בשקף */
+   (לא hide: בחזרה לשקף המנוע מדלג על hide, והעיניים היו נעצמות שוב). כל דמות רואה רק את שלה, ורק כשנבחר "רגוע" (ה-css למטה). פריטים 0 (אופק) ו-1 (אלה) בשקף, לפני החבר/ה, כדי שהחבר/ה יישאר/תישאר מעל */
 const EYES=['ofek','ella'].map(c=>{const n=c+'_sit_ragua',d=dims(n),k=CLOSE.px[c];return {img:IMG(n)+'#eyes',box:[CLOSE.kid-d.cx*d.w*k,CLOSE.feet-d.feet*k,d.w*k,d.h*k],pop:false,alt:''}});
 
 /* צבע המרחב: זוהר רך בשולי המסך. אלמוגי = צפוף, טורקיז = יש מקום. מצויר בקוד, בלי קובץ. זה רק תוספת: הפנים, המרחק והקריינות מספרים את אותו הדבר */
@@ -131,19 +139,24 @@ const READING=[...['ofek','ella'].map(c=>({img:IMG(c+'_read')+'#near',box:readBo
 const COIN=[132,330,178,178];          // כל התמונה, כולל הצל
 const ROUND=[147,341,148,148];         // העיגול = אזור הלחיצה
 
-/* "למי לספר": חמישה כרטיסים. הכרטיס של המנוע (435x261) קטן כאן ל-CARD (css למטה). התמונה נצמדת לתחתית הכרטיס, ורוחבה מחושב מהיחס של הקובץ.
-   [קובץ, רוחב, גובה של הקובץ]. אמא ואבא נגזרו מ-adult_parents_v2 (_v2: תוקנו שיער ופנים של אבא) */
+/* "למי לספר": שישה כרטיסים. הכרטיס של המנוע (435x261) קטן כאן ל-CARD (css למטה). התמונה נצמדת לתחתית הכרטיס, ורוחבה מחושב מהיחס של הקובץ.
+   [קובץ, רוחב, גובה של הקובץ]. אמא ואבא נגזרו מ-adult_parents_v2 (_v2: תוקנו שיער ופנים של אבא), סבתא וסבא מ-adult_grand_v2 */
 const CARD=[360,216];
-const ADULT={grand:['adult_grand_v2',590,500],mom:['adult_mom_v2',404,500],dad:['adult_dad_v2',355,500],gannet:['adult_gannet',431,500],teacher:['adult_teacher',431,500]};
-const adultW=k=>{const [,w,h]=ADULT[k];return Math.round(200*w/h)};
-const adultX=k=>Math.round((CARD[0]-(adultW(k)+8+116))/2);   // הערה 24 (שניר): הדמות והשם יחד במרכז הכרטיס; סבתא וסבא כמו שהיו
-const adultPic=k=>{const [n]=ADULT[k],H=200,W=adultW(k);return {src:IMG(n),img:[k==='grand'?4:adultX(k),CARD[1]-5-H,W,H]}};
+const ADULT={grandma:['adult_grandma',373,500],grandpa:['adult_grandpa',399,500],mom:['adult_mom_v2',404,500],dad:['adult_dad_v2',355,500],gannet:['adult_gannet',431,500],teacher:['adult_teacher',431,500]};
+/* שניר, 2026-12-24: כל הראשים בגודל של הגננת והמורה. HEAD = [קודקוד, סנטר] בקובץ (px, נמדד): הראש מוגדל לגובה הראש של המורה (148 על המסך; הגננת 164 עם הפקעת),
+   הסנטר בגובה הסנטר שלה, ומה שמתחת לתחתית הכרטיס נחתך. מי שלא כאן (גננת, מורה) = התמונה כולה בגובה 200 */
+const HEAD={grandma:[6,291],grandpa:[7,259],mom:[22,295],dad:[8,295]},HEAD_H=148.4,CHIN=164;
+const adultS=k=>HEAD[k]?HEAD_H/(HEAD[k][1]-HEAD[k][0]):200/ADULT[k][2];
+const adultW=k=>Math.round(ADULT[k][1]*adultS(k));
+const adultX=k=>Math.round((CARD[0]-(adultW(k)+8+116))/2);   // הערה 24 (שניר): הדמות והשם יחד במרכז הכרטיס
+const NAME_X=adultX('teacher')+adultW('teacher')+8;   // שניר, 2026-12-24: כל השמות על אותו מרכז, כמו אצל המורה, ולא לפי רוחב הדמות
+const adultPic=k=>{const [n,,h]=ADULT[k],S=adultS(k),H=Math.round(h*S);return {src:IMG(n),img:[adultX(k),HEAD[k]?Math.round(CHIN-HEAD[k][1]*S):CARD[1]-5-H,adultW(k),H]}};
 
 /* עיצוב קטן שהוא רק של המשחק הזה (בלי שינוי במנוע):
    1. תקריב: הרקע מוגדל, בלי הצל העגול מהצילום הרחב, והדמויות כבר במקום כשהשקף עולה (בלי "קפיצה" בכל שקף)
    2. שקף 5: בלי מסגרת. החבר/ה גדול/ה וקרוב/ה למסך (התמונה יורדת מתחת לאזור ההנחה, כדי שהאזור עצמו יישאר מעל הכתובית בטלפון), וזוהר אלמוגי סביב הדמות עצמה
    3. שקף 5: הטשטוש רק על הכוננית
-   4. "למי לספר": חמישה כרטיסים (3 למעלה, 2 למטה), "וי" בצד ימין ולא על הפנים, ו"סבתא וסבא" בשתי שורות
+   4. "למי לספר": שישה כרטיסים (3 למעלה, 3 למטה), ו"וי" בצד ימין ולא על הפנים
    5. כרטיס הבגדים
    6. שקף 6: מעבר מהקריאה לחשש בלי מתיחה (READING). שלט הכותרת בתקריב קצת גבוה יותר, רחוק מהשיער של אלה. השם בכרטיס שנבחר כהה יותר (ניגודיות 5.1)
    7. חפץ מופיע רק כשמזכירים אותו (הספר בשקף 5, כפתור העצור בשקף 11), והכותרת יורדת ברגע החשוב (שקפים 6, 7, 10, 11)
@@ -174,6 +187,7 @@ css.textContent=`#stage .bg[src$="#close"]{transform-origin:0 0;transform:${CLOS
 #stage .bg[src$="#close"]~.sign,#stage .world~.sign{scale:.84}
 #stage .scene:not(:has(.sit[src$="#oops"])) .sit[src*="_sit"]:not([src*="sorry"]):not([src$="#eyes"]){--d:.01s!important}   /* בשקף 6 החבר/ה נכנס/ת בפייד (--d של 1.8s למעלה). הכלל הזה עם !important דרס אותו, והחבר/ה קפצו/ה פנימה ב-0.01 שניות (הערה 28, סבב 5) */
 #stage .sit[src*="_sit"]{transition:opacity var(--d),translate 1.8s ease-in-out}
+#stage .sit[src*="_sit_sorry"]{transition:opacity var(--d),translate 2.4s ease-in-out}
 .calm #stage .sit[src*="_sit"]{transition:opacity .35s,translate .35s}
 #stage .sit[src$="#aura"]{--d:1.6s!important;pointer-events:none}
 /* העיניים העצומות (ר' EYES): רק של הדמות שעל המסך, ורק כשהיא בתנוחת calm (נבחר "רגוע"). עד ה-scrub הדמות שמתחת מוסתרת, ואז העיניים העצומות נמוגות מעליה */
@@ -193,9 +207,7 @@ css.textContent=`#stage .bg[src$="#close"]{transform-origin:0 0;transform:${CLOS
 #stage .zone.zimg .z0{transition:opacity .6s ease,filter .8s ease .7s}
 #stage .scene:has(.sit[src$="#blur"]:not(.in)) .zone.zimg .z0{filter:none!important;animation:none!important}
 #stage .emos:has([data-k=mom]) .emo{width:${CARD[0]}px;height:${CARD[1]}px}
-#stage .emos:has([data-k=mom]) .emo b{left:236px;width:116px;top:${CARD[1]/2-38}px;height:76px;font-size:41px!important}
-${['mom','dad','gannet','teacher'].map(k=>`#stage .emos:has([data-k=mom]) .emo[data-k=${k}] b{left:${adultX(k)+adultW(k)+8}px}`).join('\n')}
-#stage .emos:has([data-k=mom]) .emo[data-k=grand] b{left:252px;width:100px;font-size:32px!important;line-height:1.15;text-align:center}
+#stage .emos:has([data-k=mom]) .emo b{left:${NAME_X}px;width:116px;top:${CARD[1]/2-38}px;height:76px;font-size:41px!important}
 #stage .emos:has([data-k=mom]) .emo .ok{left:auto;right:16px;top:14px}
 #stage .sit[src*="icon_private"]{box-sizing:border-box;padding:18px;object-fit:contain;background:#fff;border:2.5px solid var(--line);border-radius:var(--r-card);box-shadow:var(--press)}
 #stage .sit[src$="#cardhalo"]{--d:.6s;pointer-events:none;border-radius:40px;background:rgba(255,250,243,.28);-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px);box-shadow:0 8px 26px rgba(16,48,79,.30)}
@@ -205,6 +217,14 @@ ${['mom','dad','gannet','teacher'].map(k=>`#stage .emos:has([data-k=mom]) .emo[d
 #stage .scene.pszin{transform-origin:0 0;transition-duration:.6s!important}
 #stage .scene.pszin>:not(.bg):not(.walk):not(.who):not(.sit[src*="_sit_look"]):not(.sit[src$="#near"]){opacity:0!important}
 #stage .scene:has(.sit[src$="#oops"]) .sit[src*="_sit_look"]{--d:.01s!important}   /* החבר/ה נכנס/ת בפייד איטי, opacity בלבד, אחרי שהזום נגמר, בלי תנועה ובלי חיתוך */
+/* הנגיעה (שקף 6, ר' TOUCH): הכול יוצא מהסימון #oops. קודם ההתקרבות (.1–1.2 שנ'), ואז הזרוע מתחלפת במקום (1.2–1.8): הבסיס נכנס, והתמונה הישנה נמוגה רק כשהוא כמעט אטום. חזרה לשקף (.now) = ישר המצב הסופי */
+#stage .scene:has(.sit[src$="#oops"].in) .sit[src*="arnon_sit_look"]{translate:${TOUCH_DX.ofek}px 0;opacity:0}
+#stage .scene:has(.sit[src$="#oops"].in) .sit[src*="lihi_sit_look"]{translate:${TOUCH_DX.ella}px 0;opacity:0}
+#stage .scene:not(.now):has(.sit[src$="#oops"].in) .sit[src*="_sit_look"]{transition:translate 1.1s ease-in-out .1s,opacity .4s linear 1.4s!important}
+#stage .scene:not(.now):has(.sit[src$="#oops"]) .sit[src*="_sit_touch"]{transition:opacity .5s ease-in-out 1.2s!important}
+#stage .scene:not(.now):has(.sit[src$="#oops"]) .sit[src*="_sit_touch_base"]{transition:opacity .3s linear 1.2s!important}
+.calm #stage .scene:not(.now):has(.sit[src$="#oops"].in) .sit:is([src*="_sit_look"],[src*="_sit_touch"]){transition:none!important}
+@media (prefers-reduced-motion:reduce){#stage .scene:not(.now):has(.sit[src$="#oops"].in) .sit:is([src*="_sit_look"],[src*="_sit_touch"]){transition:none!important}}
 #stage .sit:not(.in){visibility:hidden}
 #stage .walk:has(.char[src*="/ofek_"])~.sit[src$="ofek_read.webp#near"],#stage .walk:has(.char[src*="/ella_"])~.sit[src$="ella_read.webp#near"]{opacity:1;visibility:visible}
 #stage .walk:has(~.sit[src$="#oops"].in)~.sit[src*="_read.webp"][src$="#near"]{opacity:0!important;visibility:hidden!important}`;
@@ -274,19 +294,22 @@ return {name:'שומרים על המרחב האישי', studio:false,   // מצ�
     item:{box:[165,247,168,198],img:IMG('book'),label:'ספר מהספרייה'},
     // החבר/ה קרוב/ה למסך: התמונה מ-110 עד 692 (css למעלה), כ-40% יותר גדול/ה מקודם. אזור ההנחה נגמר ב-564 (QA סבב 2), כדי שבטלפון הכתובית לא תכסה אותו
     zone:{box:[ZONE_X,106,210,458],img:FRI('stand'),doneImg:FRI('book'),label:{ofek:'ארנון',ella:'גאיה'}}},
-  // 6 טריגר: תקריב. אופק/אלה קורא/ת, ומתחילת "אופס" חושש/ת ובלי ספר ביד (worried = sit_hosesh, הספר מונח ליד). כך נשאר/ת עד שקף 11. החבר/ה יושב/ת צמוד כבר מתחילת השקף. אף פעם לא מציגים נגיעה: רק קרבה ומבט, והידיים של החבר/ה על הברכיים שלו/ה
+  // 6 טריגר: תקריב. אופק/אלה קורא/ת, ומתחילת "אופס" חושש/ת ובלי ספר ביד (worried = sit_hosesh, הספר מונח ליד). כך נשאר/ת עד שקף 11. החבר/ה יושב/ת צמוד כבר מתחילת השקף, ידיים על הברכיים.
+  // מ"אופס" החבר/ה מתקרב/ת ונוגע/ת בבטן, מעל החולצה (שניר, 2026-12-24). הנגיעה מוצגת רק כאן וב"עוצרים". יד מתחת לחולצה או עור חשוף: אף פעם לא.
+  // התזמון ב-css (TOUCH): התקרבות 1.1 שנ', ואז הזרוע מתחלפת ב-0.6 שנ'
   {type:'say', label:'צפוף לי', title:'צפוף לי', icon:'icon_exclaim', iconBox:[1181,63,31,76], bg:BGC,
     fig:{pose:'worried',x:CLOSE.kid},   // מתחת לתמונת הקריאה, עד "אופס"
-    items:[...FRIEND('sit_look',{ofek:'ארנון יושב צמוד',ella:'גאיה יושבת צמוד'}),TIGHT,...READING,MARK('untitle')],
-    N:both((c,f)=>[{t:0,cue:'show:'+K(f)},{t:3.1,a:A('sfx_alert'),fx:1},   // צליל הטריגר כשהכותרת 'צפוף לי' יורדת בסוף הזום, כמו בצחצוח שיניים (שניר, 2026-12-17)
-      {t:4.1,cue:'show:5'},{t:4.1,cue:'show:2'},   // #oops: התנוחה מתחלפת, והכותרת נשארת בזמן "אופס"
-      {t:4.2,a:V('oops',c),text:f?'אופס, גאיה התיישבה ממש צמוד אליי ומנסה לגעת לי בבטן מתחת לחולצה.':'אופס, ארנון התיישב ממש צמוד אליי. הוא מנסה לגעת לי בבטן מתחת לחולצה.'},
-      {t:4.3,seq:1,gap:.1,cue:'show:6'},   // #untitle: הכותרת יורדת רק כשמתחיל "אולי"
+    items:[...READING,...FRIEND('sit_look',{ofek:'ארנון יושב צמוד',ella:'גאיה יושבת צמוד'}),...TOUCH('_base'),...TOUCH(),TIGHT,MARK('untitle')],   // 0–1 קריאה, 2 #oops, 3–4 יושב/ת, 5–6 בסיס, 7–8 נגיעה, 9 זוהר, 10 #untitle
+    N:both((c,f)=>[{t:0,cue:'show:'+(3+K(f))},{t:3.1,a:A('sfx_alert'),fx:1},   // צליל הטריגר כשהכותרת 'צפוף לי' יורדת בסוף הזום, כמו בצחצוח שיניים (שניר, 2026-12-17)
+      {t:4.1,cue:'show:'+(5+K(f))},{t:4.1,cue:'show:'+(7+K(f))},{t:4.1,cue:'show:2'},{t:4.1,cue:'show:9'},   // #oops: התנוחה מתחלפת, והכותרת נשארת בזמן "אופס"
+      {t:4.2,a:V('oops',c),text:f?'אופס, גאיה התיישבה ממש צמוד אליי, והיא נוגעת לי בבטן.':'אופס, ארנון התיישב ממש צמוד אליי, והוא נוגע לי בבטן.'},
+      {t:4.3,seq:1,gap:.1,cue:'show:10'},   // #untitle: הכותרת יורדת רק כשמתחיל "אולי"
       {t:4.3,a:V('maybe',c),text:f?'אולי היא רק סקרנית, אבל זה מרגיש לי צפוף, והיא נכנסת למרחב האישי שלי.':'אולי הוא רק סקרן, אבל זה מרגיש לי צפוף, והוא נכנס למרחב האישי שלי.',gap:.5},
       {t:4.3,a:V('heart',c),text:'מתחיל להיות לי קצת חם, והבטן שלי מתכווצת.',gap:.5}])},
   // 7 טריגר: סימן היד (קבוע)
   {type:'trigger', label:'עוצרים', title:'צפוף לי', icon:'icon_exclaim', iconBox:[1181,63,31,76], bg:BGC, pose:'worried', figX:CLOSE.kid,
-    items:[...FRIEND('sit_look',{ofek:'ארנון יושב צמוד',ella:'גאיה יושבת צמוד'}),TIGHT,MARK('untitled')],   // הכותרת "צפוף לי" כבר ירדה בשקף 6, ולא חוזרת
+    items:[...TOUCH(),TIGHT,MARK('untitled')],   // היד נשארת, אותה תמונה ואותו מקום כמו בסוף שקף 6. מ"מקשיבים" היא שוב על הברך
+      // הכותרת "צפוף לי" כבר ירדה בשקף 6, ולא חוזרת
     sign:{img:'sign_stop',label:'עוצרים'},
     N:both((c,f)=>[{t:0,cue:'show:'+K(f)},{t:0,cue:'show:2'},{t:.3,a:A('sfx_sign'),fx:1,cue:'sign'},
       {t:.8,a:F(c,'trig_sign'),text:'הנה הסימן שלנו! מופיעה כאן היד. אתם רואים אותה?'},
@@ -314,9 +337,9 @@ return {name:'שומרים על המרחב האישי', studio:false,   // מצ�
         ella:{label:'עצובה', img:[20,14,212,246], src:'emo_ella_atzuv', name:E_('emo_hover_atzuv'), answer:{t:.25,a:E_('emo_ans_atzuv'),text:'נכון, אני עצובה, לא נעים לי במצב הזה'}}}]},
   // 10+11 כלי מעשי (סימן האוזן)
   {type:'practical', label:'כלי מעשי', bg:BGC, figX:CLOSE.kid,
-    items:[...FRIEND('sit_look',{ofek:'ארנון יושב צמוד',ella:'גאיה יושבת צמוד'}),TIGHT,...EYES], title:{ofek:'אני מקשיב לעצמי',ella:'אני מקשיבה לעצמי'}, icon:'icon_bulb', iconBox:[1175,63,49,76], sign:{img:'sign_listen',label:'מקשיבים'},
-    N:both((c,f)=>[{t:0,cue:'show:'+K(f)},{t:0,cue:'show:2'},{t:f?.25:.75,a:F(c,'prac_ok'),text:'זה בסדר גמור להרגיש ככה!'},{t:3.75,a:F(c,'prac_listen'),text:f?'כשאני מרגישה ככה, אני מקשיבה לגוף שלי':'כשאני מרגיש ככה, אני מקשיב לגוף שלי'},
-      {t:f?6.75:8.0,a:A('sfx_sign'),fx:1,cue:'sign'},{t:f?7.35:8.6,cue:'scrub:'+(3+K(f))},   // "רגוע": העיניים נפתחות אחרי שהסימן "מקשיבים" כבר על המסך
+    items:[...EYES,...FRIEND('sit_look',{ofek:'ארנון יושב צמוד',ella:'גאיה יושבת צמוד'},null,1),TIGHT], title:{ofek:'אני מקשיב לעצמי',ella:'אני מקשיבה לעצמי'}, icon:'icon_bulb', iconBox:[1175,63,49,76], sign:{img:'sign_listen',label:'מקשיבים'},
+    N:both((c,f)=>[{t:0,cue:'show:'+(2+K(f))},{t:0,cue:'show:4'},{t:f?.25:.75,a:F(c,'prac_ok'),text:'זה בסדר גמור להרגיש ככה!'},{t:3.75,a:F(c,'prac_listen'),text:f?'כשאני מרגישה ככה, אני מקשיבה לגוף שלי':'כשאני מרגיש ככה, אני מקשיב לגוף שלי'},
+      {t:f?6.75:8.0,a:A('sfx_sign'),fx:1,cue:'sign'},{t:f?7.35:8.6,cue:'scrub:'+K(f)},   // "רגוע": העיניים נפתחות אחרי שהסימן "מקשיבים" כבר על המסך
       {t:f?8.75:8.5,a:F(c,'prac_ear'),text:'הנה הסימן שלנו, מופיעה כאן האוזן – היא מזכירה לנו להקשיב לעצמנו'},
       {t:8.9,cue:'unsign',seq:1,gap:.5},
       {t:9,a:V('body1',c),text:f?'הגוף שלי אומר לי שהוא צריך יותר מקום, כדי שאוכל להיות יותר רגועה וחופשייה.':'הגוף שלי אומר לי שהוא צריך יותר מקום, כדי שאוכל להיות יותר רגוע וחופשי.',gap:.8},
@@ -324,10 +347,10 @@ return {name:'שומרים על המרחב האישי', studio:false,   // מצ�
   // 12 כלי מעשי: מה שמכוסה בבגדים הוא פרטי. אופק/אלה ניטרלי/ת, ובמילים "מסמן/ת ביד" עובר/ת ליד "עצור" לכיוון המסך
   {type:'say', label:'מה פרטי', title:'מה שמכוסה בבגדים הוא פרטי', icon:'icon_bulb', iconBox:[1175,63,49,76], bg:BGC,
     fig:{pose:'sitneutral',x:CLOSE.kid,to:CLOSE.kid+STEP},
-    // פריט 3: כרטיס "פרטי" בצד שמאל, ליד החבר/ה ומתחת ללוח המדבקות, בלי לכסות אף אחד (עיצוב הכרטיס ב-css למעלה)
-    items:[...FRIEND('sit_look',{ofek:'ארנון יושב צמוד',ella:'גאיה יושבת צמוד'}),TIGHT,
-      {img:DOT+'#cardhalo',box:[24,120,216,254],cue:1,pop:false},   // הערה 29: טשטוש קל של הרקע סביב הכרטיס, כדי שיופרד מהכוננית (css למטה)
-      {img:IMG('icon_private'),box:[44,140,176,214],cue:1,alt:'חולצה ומכנסיים: מה שמכוסה בבגדים הוא פרטי'},MARK('untitle')],
+    // פריט 4: כרטיס "פרטי" (ופריט 3, ההילה שלו), משמאל לחבר/ה. זזו יחד 90 ימינה, קרוב יותר לדמויות (שניר, 2026-12-24): 74 מהשיער של גאיה, 100 משל ארנון. מתחת ללוח המדבקות, בלי לכסות אף אחד (עיצוב הכרטיס ב-css למעלה)
+    items:[...FRIEND('sit_look',{ofek:'ארנון יושב צמוד',ella:'גאיה יושבת צמוד'},null,1),TIGHT,
+      {img:DOT+'#cardhalo',box:[114,120,216,254],cue:1,pop:false},   // הערה 29: טשטוש קל של הרקע סביב הכרטיס, כדי שיופרד מהכוננית (css למטה)
+      {img:IMG('icon_private'),box:[134,140,176,214],cue:1,alt:'חולצה ומכנסיים: מה שמכוסה בבגדים הוא פרטי'},MARK('untitle')],
     N:both((c,f)=>[{t:0,cue:'show:'+K(f)},{t:0,cue:'show:2'},{t:.5,a:V('calm',c),text:f?'אבל אפשר להירגע. אני זוכרת: מה שמכוסה בבגדים הוא פרטי.':'אבל אפשר להירגע. אני זוכר: מה שמכוסה בבגדים הוא פרטי.'},
       {t:f?3.35:2.95,cue:'show:3'},{t:f?3.35:2.95,cue:'show:4'},   // 2.45 / 2.85 שניות מתחילת ההקלטה (14 / 46): תחילת "מה שמכוסה"
       {t:3.45,cue:'show:5',seq:1,gap:.1},   // המשפט נגמר: הכותרת יורדת
@@ -336,8 +359,8 @@ return {name:'שומרים על המרחב האישי', studio:false,   // מצ�
   // 13–15 פעולה (ממשיכים ביד "עצור" משקף 10): לוחצים על כפתור העצור → הבקשה → החבר/ה מתנצל/ת וזז/ה מעט → מודים → סימן לחיצת היד → השלט יורד, ונשאר מקום רגוע
   {type:'tapAction', label:'פעולה', title:'מבקשים לשמור על המרחב האישי', icon:'icon_bulb', iconBox:[1175,63,49,76], bg:BGC,
     fig:{pose:'sitstop',x:CLOSE.kid+STEP},   // ממשיך בדיוק מאיפה ששקף 10 נגמר (אותו מקום, יד "עצור"), בלי חזרה אחורה (הערה של שניר, 2026-12-15)
-    // 0–1 החבר/ה קרוב/ה, 2–3 החבר/ה מתנצל/ת, 4 צפוף, 5 יש מקום
-    items:[...FRIEND('sit_look',{ofek:'ארנון',ella:'גאיה'},CLOSE.friend-AWAY),...FRIEND('sit_sorry',{ofek:'ארנון מתנצל',ella:'גאיה מתנצלת'},CLOSE.friend-AWAY),TIGHT,ROOMY,MARK('button')],   // 6 = כפתור העצור
+    // 0–1 החבר/ה צמוד/ה (near), 2–3 החבר/ה מתנצל/ת, 4 צפוף, 5 יש מקום
+    items:[...FRIEND('sit_look',{ofek:'ארנון',ella:'גאיה'},CLOSE.friend-AWAY,1),...FRIEND('sit_sorry',{ofek:'ארנון מתנצל',ella:'גאיה מתנצלת'},CLOSE.friend-AWAY,1),TIGHT,ROOMY,MARK('button')],   // 6 = כפתור העצור
     tap:{box:ROUND,label:'כפתור העצור',veil:false},   // veil:false = בלי שכבה לבנה, הכפתור נשאר צבעוני כשמחכים ללחיצה
     cup:{img:IMG('stop_button'),full:IMG('stop_button'),box:COIN,fill:.1,reveal:'fade'},
     sign:{img:'sign_act',label:'פועלים'},
@@ -348,9 +371,9 @@ return {name:'שומרים על המרחב האישי', studio:false,   // מצ�
            :[{t:.8,a:V('private',c),text:"ארנון – 'זה הגוף הפרטי שלי, בבקשה תתרחק'."}]),
       {t:.8,cue:'show:'+(2+K(f)),seq:1,gap:.5},                                                        // הפרצוף המתנצל עולה מעל הקודם
       {t:.8,a:V('sorry',c),text:f?'מצטערת. לא התכוונתי להיכנס למרחב האישי שלך':'מצטער. לא התכוונתי להיכנס למרחב האישי שלך',gap:.9},
-      {t:.8,cue:'hide:'+K(f),seq:1,gap:.1},{t:.8,cue:'go:'+(2+K(f)),seq:1,gap:.2},                     // ואז זז/ה מעט
-      {t:.8,cue:'hide:4',seq:1,gap:.5},{t:.8,cue:'show:5',seq:1,gap:.5},{t:.8,cue:'pose:sitcalm',seq:1,gap:1.6},
-      {t:.8,a:V('forgive',c),text:'תודה שהקשבת לי.',gap:2}]),
+      {t:.8,cue:'hide:'+K(f),seq:1,gap:.1},{t:.8,cue:'go:'+(2+K(f)),seq:1,gap:.2},                     // ואז מתרחק/ת, ורואים שהבקשה פינתה מקום (2.4 שנ', ה-css למעלה). הדמות נרגעת רק כשהתנועה נגמרת
+      {t:.8,cue:'hide:4',seq:1,gap:.5},{t:.8,cue:'show:5',seq:1,gap:.5},{t:.8,cue:'pose:sitcalm',seq:1,gap:2.2},
+      {t:.8,a:V('forgive',c),text:'תודה שהקשבת לי.',gap:2.6}]),
     layer:both(c=>[{t:.5,a:A('sfx_sign'),fx:1,cue:'sign'},
       {t:1.0,a:F(c,'act_handshake'),text:'הנה הסימן שלנו! מופיעה כאן לחיצת יד. היא מסמנת לנו שפעלנו – ועשינו בדיוק את מה שהגוף שלנו ביקש מאיתנו'},
       {t:1.0,cue:'unsign',seq:1,gap:.5},
@@ -364,16 +387,19 @@ return {name:'שומרים על המרחב האישי', studio:false,   // מצ�
       // אייקון הכותרת: הקבוע של שקף הרגשות (icon_emotion)
     N:both((c,f)=>[{t:0,a:V('tellAdult',c),text:'אספר היום למבוגר אחראי על המקרה שקרה לי.'},
       {t:0,a:V('whoTell',c),text:'למי כדאי לספר שנכנסו למרחב האישי שלי היום?',gap:.6},
-      {t:0,a:V('nGrand',c),text:'סבתא וסבא',cue:'grand',gap:1.1},{t:0,a:V('nMom',c),text:'אמא',cue:'mom',gap:1.2},{t:0,a:V('nDad',c),text:'אבא',cue:'dad',gap:1.2},
+      {t:0,a:V('nGrandma',c),text:'סבתא',cue:'grandma',gap:1.1},{t:0,a:V('nGrandpa',c),text:'סבא',cue:'grandpa',gap:1.2},
+      {t:0,a:V('nMom',c),text:'אמא',cue:'mom',gap:1.2},{t:0,a:V('nDad',c),text:'אבא',cue:'dad',gap:1.2},
       {t:0,a:V('nGannet',c),text:'גננת',cue:'gannet',gap:1.2},{t:0,a:V('nTeacher',c),text:'מורה',cue:'teacher',gap:1.2}]),
     emotions:[
-      // שורה עליונה (מימין): סבתא וסבא, אמא, אבא. שורה תחתונה: גננת, מורה. הסדר כמו בקריינות
-      ['grand',  [880,136], 'סבתא וסבא','nGrand','aGrand',
-        {ofek:'נכון, לסבתא וסבא, כי הם דואגים לי ואני מרגיש איתם בטוח',ella:'נכון, לסבתא וסבא, כי הם דואגים לי ואני מרגישה איתם בטוחה'}],
-      ['mom',    [460,136], 'אמא',  'nMom',   'aMom',   'נכון, כדאי שאספר לאמא, כי היא אוהבת אותי ודואגת לי'],
-      ['dad',    [40,136],  'אבא',  'nDad',   'aDad',   'נכון, כדאי שאספר לאבא, כי הוא אוהב אותי ודואג לי'],
-      ['gannet', [670,386], 'גננת', 'nGannet','aGannet','נכון, כדאי שאספר לגננת, כדי שתסביר על מרחב אישי לכל החברים בגן'],
-      ['teacher',[250,386], 'מורה', 'nTeacher','aTeacher','נכון, כדאי שאספר למורה, כדי שתסביר על מרחב אישי לכל החברים בכיתה']
+      // שורה עליונה (מימין): סבתא, סבא, אמא. שורה תחתונה (מימין): אבא, גננת, מורה. הסדר כמו בקריינות
+      ['grandma',[880,136], 'סבתא', 'nGrandma','aGrandma',
+        {ofek:'נכון, לסבתא, כי היא דואגת לי ואני מרגיש איתה בטוח',ella:'נכון, לסבתא, כי היא דואגת לי ואני מרגישה איתה בטוחה'}],
+      ['grandpa',[460,136], 'סבא',  'nGrandpa','aGrandpa',
+        {ofek:'נכון, לסבא, כי הוא דואג לי ואני מרגיש איתו בטוח',ella:'נכון, לסבא, כי הוא דואג לי ואני מרגישה איתו בטוחה'}],
+      ['mom',    [40,136],  'אמא',  'nMom',   'aMom',   'נכון, כדאי שאספר לאמא, כי היא אוהבת אותי ודואגת לי'],
+      ['dad',    [880,386], 'אבא',  'nDad',   'aDad',   'נכון, כדאי שאספר לאבא, כי הוא אוהב אותי ודואג לי'],
+      ['gannet', [460,386], 'גננת', 'nGannet','aGannet','נכון, כדאי שאספר לגננת, כדי שתסביר על מרחב אישי לכל החברים בגן'],
+      ['teacher',[40,386],  'מורה', 'nTeacher','aTeacher','נכון, כדאי שאספר למורה, כדי שתסביר על מרחב אישי לכל החברים בכיתה']
     ].map(([k,card,label,n,a,text])=>({k,card,...both(c=>({label,...adultPic(k),name:V(n,c),answer:{t:0,a:V(a,c),text:text[c]||text}}))}))},
   // 18 הדרך שלנו
   {type:'anchor', label:'הדרך שלנו', title:'הדרך שלנו',
